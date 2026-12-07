@@ -347,7 +347,7 @@ async function schema() {
     f.text("cancellation_note"),
     f.string("good_to_know_title"),
     f.repeater("good_to_know", "Pastilles « Bon à savoir »", "{{text}}", [choice("icon", "Icône", ICONS), input("text", "Texte")]),
-    f.string("lodge_eyebrow", "Le titre et le texte se modifient dans Pages > accueil"),
+    f.string("lodge_eyebrow", "Petite ligne au-dessus du titre"),
     f.string("gallery_eyebrow", "Petit sur-titre (sert aussi de titre sur mobile)"),
     f.string("gallery_title"),
     f.string("reviews_eyebrow"),
@@ -408,6 +408,37 @@ async function schema() {
     ],
   );
   await fileRelation("instagram_posts", "image");
+
+  // --- Retours de la propriétaire (2026-12) ---
+  await ensureField("rooms", f.string("numbers", "Numéros des chambres, affichés au-dessus du nom (ex. Chambres 2 et 4)", { width: "half" }));
+  // « Le lodge » : titre, texte et liste saisis dans la page d'accueil (avant : Pages › accueil, en texte enrichi)
+  for (const field of [
+    f.text("lodge_title", "Un retour à la ligne = un retour à la ligne sur le site"),
+    f.text("lodge_intro"),
+    f.repeater("lodge_points", "Une ligne par atout (ex. Piscine chauffée du 15 juin au 15 septembre, de 10 h 30 à 20 h)", "{{text}}", [input("text", "Texte", "full")]),
+  ]) await ensureField("home", field);
+
+  // Liens entre les écrans qui se complètent (ex. Page d'accueil › Chambres ↔ Chambres)
+  const go = (field: string, links: [label: string, icon: string, url: string][]): Field => ({
+    field,
+    type: "alias",
+    schema: null,
+    meta: {
+      interface: "presentation-links",
+      special: ["alias", "no-data"],
+      options: { links: links.map(([label, icon, url]) => ({ label, icon, type: "normal", actionType: "url", url })) },
+    },
+  });
+  for (const field of [
+    go("rooms_link", [["Modifier les chambres (nom, photos, prix, description)", "bed", "/content/rooms"]]),
+    go("rates_link", [["Modifier les saisons et les prix", "calendar_month", "/content/seasons"]]),
+    go("gallery_link", [["Photos Instagram", "photo_camera", "/content/instagram_posts"], ["Connecter Instagram", "link", "/connexions"]]),
+    go("reviews_link", [["Avis Google (afficher ou masquer)", "reviews", "/content/reviews"], ["Connecter Google", "link", "/connexions"]]),
+    go("faq_link", [["Modifier les questions fréquentes", "help", "/content/faq"]]),
+  ]) await ensureField("home", field);
+  await ensureField("rooms", go("home_link", [["Titre et introduction de la section « Chambres » de l'accueil", "home", "/content/home"]]));
+  await ensureField("seasons", go("home_link", [["Titre, introduction et précisions de la section « Tarifs » de l'accueil", "home", "/content/home"]]));
+  await ensureField("faq", go("home_link", [["Titre de la section « Infos pratiques » de l'accueil", "home", "/content/home"]]));
 
   // Accès Google / Instagram (module « Connexions », extension ohana-connexions) : collections masquées,
   // sans aucune permission → lisibles seulement par l'extension, jamais par le site ni la propriétaire
@@ -489,11 +520,33 @@ async function arrange(collection: string, layout: Layout) {
   if (changed) console.log(`✓ ${collection} : ${changed} champ(s) rangé(s)`);
 }
 
+/** Met à jour les aides sous les champs (les champs existants gardent sinon leur ancienne aide). */
+async function notes(collection: string, byField: Record<string, string | null>) {
+  for (const [field, note] of Object.entries(byField)) {
+    if (!(await exists(`/fields/${collection}/${field}`))) continue;
+    const { meta } = await api<{ meta: { note: string | null } | null }>("GET", `/fields/${collection}/${field}`);
+    if ((meta?.note ?? null) !== note) await api("PATCH", `/fields/${collection}/${field}`, { meta: { note } });
+  }
+}
+
 async function backOffice() {
+  const multiline = "Un retour à la ligne = un retour à la ligne sur le site";
+  await notes("home", {
+    rooms_eyebrow: "Petite ligne au-dessus du titre",
+    rooms_title: multiline,
+    rates_title: multiline,
+    lodge_eyebrow: "Petite ligne au-dessus du titre",
+    gallery_eyebrow: "Petite ligne au-dessus du titre",
+    gallery_title: multiline,
+    faq_eyebrow: "Petite ligne au-dessus du titre",
+    faq_title: multiline,
+  });
+  await notes("rooms", { slug: "Fin de l'adresse de la page : minuscules, chiffres et tirets (ex. chambres-2-et-4)" });
+
   await arrange("home", [
     ["Haut de page", [["hero_eyebrow", "Sur-titre"], ["key_facts", "Infos clés (bandeau noir)"]]],
-    ["Chambres", [["rooms_eyebrow", "Sur-titre"], ["rooms_title", "Titre"], ["rooms_intro", "Texte d'introduction"]]],
-    ["Tarifs", [["rates_eyebrow", "Sur-titre"], ["rates_title", "Titre"], ["rates_intro", "Texte d'introduction"], ["rates_notes", "Précisions"]]],
+    ["Chambres", [["rooms_link", "Les chambres elles-mêmes"], ["rooms_eyebrow", "Sur-titre"], ["rooms_title", "Titre"], ["rooms_intro", "Texte d'introduction"]]],
+    ["Tarifs", [["rates_link", "Les prix eux-mêmes"], ["rates_eyebrow", "Sur-titre"], ["rates_title", "Titre"], ["rates_intro", "Texte d'introduction"], ["rates_notes", "Précisions"]]],
     [
       "Réserver en direct",
       [
@@ -502,17 +555,17 @@ async function backOffice() {
         ["good_to_know_title", "Titre « bon à savoir »"], ["good_to_know", "Bon à savoir"],
       ],
     ],
-    ["Le lodge", [["lodge_eyebrow", "Sur-titre"], ["lodge_images", "Photos"]]],
-    ["Galerie", [["gallery_eyebrow", "Sur-titre"], ["gallery_title", "Titre"], ["gallery", "Photos"]]],
+    ["Le lodge", [["lodge_eyebrow", "Sur-titre"], ["lodge_title", "Titre"], ["lodge_intro", "Texte"], ["lodge_points", "Liste des atouts"], ["lodge_images", "Photos"]]],
+    ["Galerie", [["gallery_eyebrow", "Sur-titre"], ["gallery_title", "Titre"], ["gallery", "Photos (si Instagram n'est pas connecté)"], ["gallery_link", "Instagram"]]],
     [
       "Avis",
       [
-        ["reviews_eyebrow", "Sur-titre"], ["ratings", "Notes"], ["review_quote", "Extrait d'avis"], ["review_attribution", "Auteur de l'avis"],
+        ["reviews_link", "Avis Google"], ["reviews_eyebrow", "Sur-titre"], ["ratings", "Notes"], ["review_quote", "Extrait d'avis"], ["review_attribution", "Auteur de l'avis"],
         ["review_highlights", "Notes détaillées"], ["review_highlights_note", "Source des notes détaillées"],
         ["ratings_checked_on", "Notes Booking/Tripadvisor relevées le"], ["ratings_synced_at", "Note Google mise à jour le"],
       ],
     ],
-    ["Infos pratiques", [["faq_eyebrow", "Sur-titre"], ["faq_title", "Titre"], ["faq_intro", "Phrase d'introduction"]]],
+    ["Infos pratiques", [["faq_link", "Les questions elles-mêmes"], ["faq_eyebrow", "Sur-titre"], ["faq_title", "Titre"], ["faq_intro", "Phrase d'introduction"]]],
     ["Accès", [["access_eyebrow", "Sur-titre"]]],
   ]);
 
@@ -523,14 +576,14 @@ async function backOffice() {
   ]);
 
   await arrange("rooms", [
-    ["", [["status", "Statut"], ["name", "Nom"], ["slug", "Adresse de la page"], ["summary", "Résumé"], ["description", "Description"], ["capacity", "Personnes max."], ["price_from", "Prix à partir de (€/nuit)"], ["bed", "Literie"], ["features", "Atout"], ["cover", "Photo principale"], ["gallery", "Autres photos"]]],
+    ["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["numbers", "Numéros des chambres"], ["name", "Nom"], ["slug", "Adresse de la page"], ["summary", "Résumé"], ["description", "Description"], ["capacity", "Personnes max."], ["price_from", "Prix à partir de (€/nuit)"], ["bed", "Literie"], ["features", "Atout"], ["cover", "Photo principale"], ["gallery", "Autres photos"]]],
   ]);
 
   await arrange("seasons", [
-    ["", [["status", "Statut"], ["name", "Nom"], ["highlight", "Mise en avant"], ["periods", "Périodes"], ["periods_note", "Dates affichées (optionnel)"], ["price_double", "Prix 2 personnes"], ["price_single", "Prix 1 personne"], ["min_nights", "Séjour minimum"], ["min_nights_weekend", "Minimum le week-end"], ["long_stay_nights", "Long séjour dès (nuits)"], ["long_stay_discount", "Remise long séjour (%)"]]],
+    ["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["name", "Nom"], ["highlight", "Mise en avant"], ["periods", "Périodes"], ["periods_note", "Dates affichées (optionnel)"], ["price_double", "Prix 2 personnes"], ["price_single", "Prix 1 personne"], ["min_nights", "Séjour minimum"], ["min_nights_weekend", "Minimum le week-end"], ["long_stay_nights", "Long séjour dès (nuits)"], ["long_stay_discount", "Remise long séjour (%)"]]],
   ]);
 
-  await arrange("faq", [["", [["status", "Statut"], ["question", "Question"], ["answer", "Réponse"]]]]);
+  await arrange("faq", [["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["question", "Question"], ["answer", "Réponse"]]]]);
   await arrange("instagram_posts", [
     ["", [["visible", "Afficher"], ["posted_at", "Publiée le"], ["image", "Photo"], ["caption", "Légende"], ["permalink", "Lien de la publication"], ["synced_at", "Synchronisée le"]]],
   ]);
@@ -982,6 +1035,39 @@ async function seed() {
   }
 }
 
+/**
+ * « Le lodge » : le titre, le texte et la liste étaient dans Pages › accueil (doublon avec la Page d'accueil, et
+ * texte enrichi refusé par l'éditeur de Directus 12). Recopiés une fois dans la Page d'accueil, puis la page est
+ * archivée (rien n'est supprimé : « Archivées » dans Pages pour la retrouver).
+ */
+async function migrateLodge() {
+  const [page] = await api<{ id: number; status: string; title: string; intro: string | null; content: string | null }[]>(
+    "GET",
+    "/items/pages?filter[slug][_eq]=accueil&limit=1",
+  );
+  if (!page || page.status === "archived") return;
+  const named: Record<string, string> = {
+    nbsp: " ", amp: "&", quot: '"', apos: "'", rsquo: "'", lsquo: "'", ldquo: "“", rdquo: "”", laquo: "«", raquo: "»", hellip: "…", ndash: "–", mdash: "—",
+    eacute: "é", egrave: "è", ecirc: "ê", euml: "ë", agrave: "à", acirc: "â", ccedil: "ç", icirc: "î", iuml: "ï", ocirc: "ô", ugrave: "ù", ucirc: "û",
+    Eacute: "É", Agrave: "À", Ccedil: "Ç",
+  };
+  const text = (html: string) =>
+    html
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+      .replace(/&([a-z]+);/gi, (m, n: string) => named[n] ?? m)
+      .replace(/\s+/g, " ")
+      .trim();
+  const content = page.content ?? "";
+  const items = [...content.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => text(m[1]!));
+  const points = (items.length ? items : [...content.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => text(m[1]!))).filter(Boolean);
+  await fillEmpty("home", { lodge_title: page.title, lodge_intro: page.intro, lodge_points: points.length ? points.map((t) => ({ text: t })) : null });
+  await api("PATCH", `/items/pages/${page.id}`, { status: "archived" });
+  console.log("- page « accueil » archivée (textes repris dans Page d'accueil › Le lodge)");
+}
+
 /** Renseigne les champs vides d'un singleton (n'écrase jamais une valeur saisie). */
 async function fillEmpty(singleton: string, defaults: Record<string, unknown>) {
   const current = (await api<Record<string, unknown> | null>("GET", `/items/${singleton}`)) ?? {};
@@ -1002,6 +1088,7 @@ await backOffice();
 await access();
 await projectSettings();
 await seed();
+await migrateLodge();
 await branding();
 await navigation();
 await retired();

@@ -1,6 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { directus, readItems, assetUrl, srcset, published, fileAlts } from "@/lib/directus";
+import { eur } from "@/lib/pricing";
 import { editable } from "@/lib/visual-editing";
 
 const ve = Astro.locals.visualEditing;
@@ -13,7 +14,11 @@ const [room] = await directus.request(
 );
 if (!room) return Astro.rewrite("/404");
 
-const seasons = await directus.request(readItems("seasons", { filter: published, fields: ["price_double"] }));
+// Tarifs communs à toutes les chambres : une ligne par saison, prix 2 personnes et 1 personne
+const seasons = await directus.request(
+  readItems("seasons", { filter: published, sort: ["sort"], fields: ["id", "name", "price_double", "price_single"] }),
+);
+const rates = seasons.filter((s) => s.price_double != null || s.price_single != null);
 const min = Math.min(...seasons.map((s) => s.price_double ?? Infinity));
 const price = room.price_from ?? (Number.isFinite(min) ? min : null);
 const gallery = (room.gallery ?? []).map((g) => g.directus_files_id);
@@ -26,20 +31,24 @@ const facts = [room.capacity && `Jusqu'à ${room.capacity} personnes`, room.bed 
     <a href="/#chambres" class="text-sm text-muted underline underline-offset-4">← Toutes les chambres</a>
     {
       room.cover && (
-        <img
-          src={assetUrl(room.cover, { width: 1600 })}
-          srcset={srcset(room.cover, [640, 960, 1280, 1600, 2400])}
-          sizes="(min-width: 1240px) 1192px, 100vw"
-          alt={alts.get(room.cover) || room.name}
-          fetchpriority="high"
-          class="mt-4 aspect-[4/3] w-full rounded-2xl object-cover md:aspect-[2/1]"
-          {...editable(ve, "rooms", room.id, ["cover", "gallery"], "drawer")}
-        />
+        <picture>
+          <source media="(min-width: 768px)" srcset={srcset(room.cover, [960, 1280, 1600, 2400], 2)} sizes="(min-width: 1240px) 1192px, 100vw" />
+          <img
+            src={assetUrl(room.cover, { width: 1200, height: 900 })}
+            srcset={srcset(room.cover, [640, 960, 1280], 4 / 3)}
+            sizes="100vw"
+            alt={alts.get(room.cover) || room.name}
+            fetchpriority="high"
+            class="mt-4 aspect-[4/3] w-full rounded-2xl object-cover md:aspect-[2/1]"
+            {...editable(ve, "rooms", room.id, ["cover", "gallery"], "drawer")}
+          />
+        </picture>
       )
     }
 
     <div class="mt-10 grid gap-10 md:grid-cols-[2fr_1fr]">
       <div>
+        {room.numbers && <p class="eyebrow mb-2" {...editable(ve, "rooms", room.id, "numbers")}>{room.numbers}</p>}
         <h1 class="title-xl" {...editable(ve, "rooms", room.id, "name")}>{room.name}</h1>
         {room.summary && <p class="mt-3 text-lg text-body" {...editable(ve, "rooms", room.id, "summary")}>{room.summary}</p>}
         {room.description && <div class="prose-ohana mt-6 text-body" set:html={room.description} {...editable(ve, "rooms", room.id, "description", "drawer")} />}
@@ -51,8 +60,31 @@ const facts = [room.capacity && `Jusqu'à ${room.capacity} personnes`, room.bed 
         {
           price && (
             <p class="font-display text-[28px] leading-none font-medium">
-              dès {price} €<span class="font-sans text-sm font-normal text-muted"> / nuit</span>
+              dès {price} €<span class="font-sans text-sm font-normal text-muted"> / nuit, pour 2</span>
             </p>
+          )
+        }
+        {
+          rates.length > 0 && (
+            <table class="w-full text-[15px]" {...editable(ve, "seasons", rates[0].id, ["name", "price_double", "price_single"], "drawer")}>
+              <caption class="sr-only">Prix par nuit selon la saison, petit-déjeuner inclus</caption>
+              <thead>
+                <tr class="text-left text-[13px] text-muted">
+                  <th scope="col" class="pb-1.5 font-normal">Par nuit</th>
+                  <th scope="col" class="pb-1.5 text-right font-normal">2 pers.</th>
+                  <th scope="col" class="pb-1.5 text-right font-normal">1 pers.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rates.map((s) => (
+                  <tr class="border-t border-line">
+                    <th scope="row" class="py-2 text-left font-normal text-body">{s.name}</th>
+                    <td class="py-2 text-right font-semibold">{s.price_double != null ? eur(s.price_double) : "—"}</td>
+                    <td class="py-2 text-right">{s.price_single != null ? eur(s.price_single) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )
         }
         <ul class="flex flex-col gap-1.5 text-[15px] text-body">
@@ -69,8 +101,8 @@ const facts = [room.capacity && `Jusqu'à ${room.capacity} personnes`, room.bed 
         <div class="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {gallery.map((id) => (
             <img
-              src={assetUrl(id, { width: 600 })}
-              srcset={srcset(id, [400, 600, 900])}
+              src={assetUrl(id, { width: 600, height: 600 })}
+              srcset={srcset(id, [400, 600, 900], 1)}
               sizes="(min-width: 640px) 33vw, 50vw"
               alt={alts.get(id) ?? ""}
               loading="lazy"

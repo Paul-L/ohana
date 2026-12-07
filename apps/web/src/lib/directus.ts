@@ -56,6 +56,9 @@ export interface Home {
   good_to_know_title: string | null;
   good_to_know: { icon: InfoIcon; text: string }[] | null;
   lodge_eyebrow: string | null;
+  lodge_title: string | null;
+  lodge_intro: string | null;
+  lodge_points: { text: string }[] | null;
   gallery_eyebrow: string | null;
   gallery_title: string | null;
   reviews_eyebrow: string | null;
@@ -115,6 +118,7 @@ export interface Room {
   sort: number | null;
   slug: string;
   name: string;
+  numbers: string | null; // ex. « Chambres 2 et 4 »
   summary: string | null;
   description: string | null;
   capacity: number | null;
@@ -204,10 +208,14 @@ export function assetUrl(
   return `${DIRECTUS_ASSETS_URL || DIRECTUS_PUBLIC_URL}/assets/${id}?${params}`;
 }
 
-/** srcset prêt à l'emploi pour une image Directus. */
-export function srcset(id: string | null | undefined, widths: number[]) {
+/**
+ * srcset prêt à l'emploi pour une image Directus.
+ * `ratio` (largeur / hauteur du cadre) : Directus recadre l'image à ce format, pour qu'une photo affichée en
+ * `object-cover` dans un cadre d'un autre format ne soit pas agrandie (et donc floue) par le navigateur.
+ */
+export function srcset(id: string | null | undefined, widths: number[], ratio?: number) {
   if (!id) return undefined;
-  return widths.map((w) => `${assetUrl(id, { width: w })} ${w}w`).join(", ");
+  return widths.map((w) => `${assetUrl(id, { width: w, height: ratio ? Math.round(w / ratio) : undefined })} ${w}w`).join(", ");
 }
 
 /** Filtre "publié" commun à toutes les requêtes du site. */

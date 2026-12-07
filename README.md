@@ -40,7 +40,7 @@ docker-compose.prod.yml   Prod Coolify (Postgres + Directus + web)
 | Collection | Rôle |
 |---|---|
 | `settings` (singleton) | Nom, accroche, coordonnées, photo d'accueil, infos séjour |
-| `pages` | Accueil (`slug = accueil`) + pages libres (à propos, mentions légales…) |
+| `pages` | Pages libres (conditions de vente, mentions légales…). L'ancienne page `accueil` est archivée : « Le lodge » se modifie dans `home` |
 | `rooms` (+ `rooms_files`) | Chambres, photo principale, galerie |
 | `home`, `seasons`, `faq` | Textes de l'accueil, tarifs, questions fréquentes |
 | `reviews` | Avis Google, importés chaque nuit (la propriétaire peut en masquer) |

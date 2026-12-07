@@ -1,11 +1,11 @@
 ---
-// Texte multiligne saisi dans Directus : chaque retour à la ligne devient un <br> (à partir de `from`).
+// Texte multiligne saisi dans Directus : chaque retour à la ligne devient un <br> (sur tous les écrans par défaut).
 interface Props {
   text: string | null | undefined;
   /** "md" : retours à la ligne seulement sur grand écran (titres) */
   from?: "always" | "md";
 }
-const { text, from = "md" } = Astro.props;
+const { text, from = "always" } = Astro.props;
 const lines = (text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
 ---
 
