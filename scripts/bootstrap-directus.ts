@@ -228,7 +228,7 @@ async function schema() {
 
   await ensureCollection(
     "pages",
-    { icon: "article", archive_field: "status", archive_value: "archived", unarchive_value: "draft", display_template: "{{title}}", translations: [{ language: "fr-FR", translation: "Pages" }] },
+    { icon: "article", archive_field: "status", archive_value: "archived", unarchive_value: "draft", display_template: "{{title}}", translations: [{ language: "fr-FR", translation: "Pages légales" }] },
     [
       f.id(),
       f.status(),
@@ -569,6 +569,15 @@ async function notes(collection: string, byField: Record<string, string | null>)
 }
 
 async function backOffice() {
+  // « Pages » ne sert plus qu'aux pages légales : le nom évite de la confondre avec la Page d'accueil
+  {
+    const pagesMeta = { translations: [{ language: "fr-FR", translation: "Pages légales" }], note: "Mentions légales, conditions de vente, confidentialité. Les textes de l'accueil se modifient dans « Page d'accueil »." };
+    const { meta } = await api<{ meta: { note: string | null; translations: { translation: string }[] | null } }>("GET", "/collections/pages");
+    if (meta.translations?.[0]?.translation !== "Pages légales" || meta.note !== pagesMeta.note) {
+      await api("PATCH", "/collections/pages", { meta: pagesMeta });
+      console.log("✓ pages renommée « Pages légales »");
+    }
+  }
   const multiline = "Un retour à la ligne = un retour à la ligne sur le site";
   await notes("home", {
     ratings_checked_on: "Date du dernier relevé des notes Booking et Tripadvisor (automatique chaque jour, affichée sur le site)",

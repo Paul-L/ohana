@@ -26,7 +26,7 @@ const lowest = (values: (number | null)[]) => {
   <section class="mx-auto max-w-[1240px] px-4 py-12 md:px-6 md:py-20">
     <p class="eyebrow mb-2" {...edit("rooms_eyebrow")}>{home?.rooms_eyebrow}</p>
     <h1 class="title-xl" {...edit("rooms_title")}><Lines text={home?.rooms_title ?? "Les chambres"} /></h1>
-    {home?.rooms_intro && <p class="mt-4 max-w-[560px] text-muted" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
+    {home?.rooms_intro && <p class="mt-4 max-w-[560px] whitespace-pre-line text-muted" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
     <div class="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
       {rooms.map((room) => <RoomCard room={room} alt={alts.get(room.cover ?? "")} fallbackPrice={lowest(seasons.map((s) => s.price_double))} fallbackSingle={lowest(seasons.map((s) => s.price_single))} />)}
     </div>

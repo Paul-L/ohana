@@ -254,7 +254,7 @@ const h2 = "title-xl";
         <p class="eyebrow mb-2" {...edit("rooms_eyebrow")}>{home?.rooms_eyebrow}</p>
         <h2 class={h2} {...edit("rooms_title")}><Lines text={home?.rooms_title} /></h2>
       </div>
-      {home?.rooms_intro && <p class="max-w-[420px] text-muted" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
+      {home?.rooms_intro && <p class="max-w-[420px] whitespace-pre-line text-muted" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
     </div>
     <div class="grid gap-8 px-4 sm:grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] md:gap-6 md:px-0">
       {rooms.map((room) => <RoomCard room={room} alt={alt(room.cover)} fallbackPrice={fallbackPrice} fallbackSingle={fallbackSingle} />)}

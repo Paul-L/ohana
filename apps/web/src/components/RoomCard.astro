@@ -6,7 +6,7 @@ interface Props {
   room: Pick<Room, "id" | "slug" | "name" | "numbers" | "cover" | "price_from" | "capacity" | "bed" | "features">;
   /** Prix "dès" par défaut (plus bas tarif 2 pers.) si la chambre n'en a pas */
   fallbackPrice?: number | null;
-  /** Plus bas tarif 1 personne (affiché seulement avec le prix par défaut des saisons) */
+  /** Plus bas tarif 1 personne (affiché quand le prix de la chambre est celui des saisons : même tarif pour toutes) */
   fallbackSingle?: number | null;
   /** Texte alternatif de la photo (médiathèque Directus) */
   alt?: string;
@@ -15,7 +15,7 @@ interface Props {
 const { room, fallbackPrice, fallbackSingle, alt = "", class: className } = Astro.props;
 const ve = Astro.locals.visualEditing;
 const price = room.price_from ?? fallbackPrice;
-const single = room.price_from == null ? fallbackSingle : null;
+const single = room.price_from == null || room.price_from === fallbackPrice ? fallbackSingle : null;
 const edit = (fields: string | string[], mode: "drawer" | "popover" = "popover") => editable(ve, "rooms", room.id, fields, mode);
 const details = ["Petit-déj inclus", room.bed && `lit ${room.bed}`, room.features].filter(Boolean).join(" · ");
 ---
@@ -27,7 +27,7 @@ const details = ["Petit-déj inclus", room.bed && `lit ${room.bed}`, room.featur
         <img
           src={assetUrl(room.cover, { width: 800, height: 600 })}
           srcset={srcset(room.cover, [400, 600, 800, 1200], 4 / 3)}
-          sizes="(min-width: 1240px) 400px, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1240px) 600px, (min-width: 640px) 50vw, 100vw"
           alt={alt}
           loading="lazy"
           decoding="async"
