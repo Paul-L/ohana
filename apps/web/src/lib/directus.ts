@@ -41,6 +41,7 @@ export interface Home {
         auto?: boolean | null; // false = saisie à la main (sinon relevée chaque jour par l'extension ohana-connexions)
         data_url?: string | null; // page lue pour le relevé automatique
         checked_at?: string | null;
+        live?: boolean; // note Google lue en direct (API Places), jamais enregistrée
       }[]
     | null;
   review_quote: string | null;

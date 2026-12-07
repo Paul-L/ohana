@@ -54,6 +54,9 @@ export default defineConfig({
       // jamais le cookie de session de l'admin (un cookie périmé fait répondre 401 à /assets). Vide = DIRECTUS_PUBLIC_URL.
       DIRECTUS_ASSETS_URL: envField.string({ context: "server", access: "public", optional: true }),
       DIRECTUS_WEB_TOKEN: envField.string({ context: "server", access: "secret" }),
+      // Note Google en direct (API Places, src/lib/google-places.ts) : facultatif, lus au démarrage du serveur
+      GOOGLE_PLACES_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      GOOGLE_PLACE_ID: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
 

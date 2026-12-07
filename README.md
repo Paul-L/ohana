@@ -83,6 +83,11 @@ Les disponibilités, prix et couleurs du moteur lui-même se règlent dans le ba
 
 - **Google** : note, nombre d'avis et 50 derniers avis importés chaque nuit (Business Profile API). Le site affiche
   les 6 plus récents notés 4 ou 5 étoiles.
+- **Google en direct (option, sans demande d'accès)** : si `GOOGLE_PLACES_API_KEY` et `GOOGLE_PLACE_ID` sont renseignés
+  (service `web`), la note et le nombre d'avis Google sont lus à chaque affichage de l'accueil via l'API Places (New),
+  libellés « Google Maps » et jamais enregistrés (règles Google). Repli sur la note enregistrée si Google ne répond pas en 1,5 s.
+  Clé : projet Google Cloud « Ohana Lodge » avec facturation, API « Places API (New) » activée, clé restreinte à cette API ;
+  fixer un plafond de requêtes par jour (API et services › Quotas) pour ne jamais dépasser le quota gratuit.
 - **Booking et Tripadvisor** : note et nombre d'avis relevés chaque matin (4 h 30 UTC) par l'extension `ohana-connexions`
   (`src/ratings.ts`), sans aucun texte d'avis. Chaque carte de note ouvre la plateforme dans un nouvel onglet (« Lien vers les avis »).
   Le relevé lit les données structurées schema.org (`AggregateRating`) publiées par une page publique : la « Page source »

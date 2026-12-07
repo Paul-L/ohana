@@ -81,6 +81,9 @@ services:
       DIRECTUS_URL: http://directus:8055
       DIRECTUS_PUBLIC_URL: ${DIRECTUS_PUBLIC_URL}
       DIRECTUS_WEB_TOKEN: ${DIRECTUS_WEB_TOKEN}
+      # Note Google en direct (API Places) : facultatif
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+      GOOGLE_PLACE_ID: ${GOOGLE_PLACE_ID:-}
 
 volumes:
   pgdata:

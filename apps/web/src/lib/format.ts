@@ -25,5 +25,8 @@ export function postalAddress(address: string | null | undefined) {
 /** Texte de note "4,9" → 4.9 (les crochets de remplissage sont ignorés) */
 export const scoreValue = (s: string | null | undefined) => Number((s ?? "").replace(/[[\]\s]/g, "").replace(",", ".")) || 0;
 
+/** 4.8 → "4,8" */
+export const frScore = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 /** Retire les balises HTML (pour les données structurées) */
 export const stripTags = (html: string | null | undefined) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();

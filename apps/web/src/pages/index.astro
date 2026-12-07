@@ -8,7 +8,8 @@ import EllohaWidget from "@/components/EllohaWidget.astro";
 import { directus, readItems, readSingleton, assetUrl, srcset, published, fileAlts, type Home, type HomeFile, type Review, type InstagramPost } from "@/lib/directus";
 import { editable } from "@/lib/visual-editing";
 import { formatPeriods, seasonConditions, eur } from "@/lib/pricing";
-import { telHref, lines, scoreValue, stripTags } from "@/lib/format";
+import { telHref, lines, scoreValue, stripTags, frScore } from "@/lib/format";
+import { googlePlaceRating } from "@/lib/google-places";
 import { HERO_OVERLAY, cssGradient } from "@/lib/hero-overlay";
 
 const { settings, visualEditing: ve } = Astro.locals;
@@ -16,7 +17,7 @@ const { settings, visualEditing: ve } = Astro.locals;
 const filesFields = ["directus_files_id", "sort"] as const;
 // Avis Google (synchro nocturne) : 4 et 5 étoiles, avec texte, conservés moins de 30 jours (règles Google)
 const reviewsSince = new Date(Date.now() - 30 * 86_400_000).toISOString();
-const [home, [lodge], rooms, seasons, faq, reviews, instagram] = await Promise.all([
+const [home, [lodge], rooms, seasons, faq, reviews, instagram, placeRating] = await Promise.all([
   directus
     .request(readSingleton("home", { fields: ["*", { lodge_images: [...filesFields] }, { gallery: [...filesFields] }] }))
     .catch(() => null) as Promise<Home | null>,
@@ -48,6 +49,8 @@ const [home, [lodge], rooms, seasons, faq, reviews, instagram] = await Promise.a
       }),
     )
     .catch(() => [] as InstagramPost[]),
+  // Note Google en direct (API Places) : remplace la note Google enregistrée quand elle est disponible
+  googlePlaceRating(),
 ]);
 
 const sorted = (files: HomeFile[] | undefined) => [...(files ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map((f) => f.directus_files_id);
@@ -75,9 +78,29 @@ const lodgeEdit = (field: "title" | "intro" | "points") =>
   home?.lodge_title || !lodge ? edit(`lodge_${field}`) : editable(ve, "pages", lodge.id, field === "points" ? "content" : field, field === "points" ? "drawer" : "popover");
 
 const sourceName = { google: "Google", booking: "Booking.com", tripadvisor: "Tripadvisor" } as const;
-const ratings = (home?.ratings ?? []).filter((r) => r.score);
+type Rating = NonNullable<Home["ratings"]>[number];
+// Note lue en direct : attribution « Google Maps » exigée par Google
+const ratingName = (r: Rating) => (r.live ? "Google Maps" : sourceName[r.source]);
+const ratings = (() => {
+  const list: Rating[] = (home?.ratings ?? []).filter((r) => r.score);
+  if (!placeRating) return list;
+  const i = list.findIndex((r) => r.source === "google");
+  const stored = i >= 0 ? list[i] : undefined;
+  const live: Rating = {
+    source: "google",
+    score: frScore(placeRating.score),
+    scale: 5,
+    count: placeRating.count,
+    label: stored?.label ?? null,
+    url: stored?.url || placeRating.url,
+    live: true,
+  };
+  if (i >= 0) list[i] = live;
+  else list.unshift(live);
+  return list;
+})();
 const heroRatings = ratings.filter((r) => r.source === "google" || r.source === "booking");
-const ratingsLabel = heroRatings.map((r) => `${r.score} sur ${r.scale} sur ${sourceName[r.source]}`).join(" et ");
+const ratingsLabel = heroRatings.map((r) => `${r.score} sur ${r.scale} sur ${ratingName(r)}`).join(" et ");
 const reviewsUrl = ratings.find((r) => r.url)?.url;
 const googleReviewsUrl = ratings.find((r) => r.source === "google")?.url;
 // « Marie Dupont » → « Marie D. » (avis anonymes : « Un voyageur »)
@@ -169,7 +192,7 @@ const h2 = "title-xl";
               <>
                 {i > 0 && <span aria-hidden="true" class="h-6 w-px bg-line" />}
                 <span class="inline-flex items-center gap-2" aria-hidden="true">
-                  <span class="text-xs font-medium text-muted">{sourceName[r.source]}</span>
+                  <span class="text-xs font-medium text-muted">{ratingName(r)}</span>
                   {r.scale === 5 ? (
                     <>
                       <Stars score={scoreValue(r.score)} />
@@ -539,7 +562,7 @@ const h2 = "title-xl";
                         {r.scale === 5 && <Stars score={scoreValue(r.score)} size={15} />}
                       </span>
                       <span class="text-[13px] text-muted">
-                        {sourceName[r.source]}
+                        {ratingName(r)}
                         {r.count ? ` · ${r.count} avis` : ""}
                         {r.label ? ` · ${r.label}` : ""}
                         {r.url && <span class="sr-only"> (lire les avis, nouvel onglet)</span>}
@@ -551,10 +574,12 @@ const h2 = "title-xl";
             })}
           </ul>
         )}
-        {ratings.length > 0 && (home.ratings_checked_on || home.ratings_synced_at) && (
+        {ratings.length > 0 && (home.ratings_checked_on || home.ratings_synced_at || ratings.some((r) => r.live)) && (
           <p class="-mt-2 text-[13px] text-muted" {...edit("ratings_checked_on")}>
             {[
-              home.ratings_synced_at && ratings.some((r) => r.source === "google") && "Note Google mise à jour chaque jour",
+              ratings.some((r) => r.live)
+                ? "Note Google Maps en temps réel"
+                : home.ratings_synced_at && ratings.some((r) => r.source === "google") && "Note Google mise à jour chaque jour",
               home.ratings_checked_on && `autres notes relevées le ${longDate(home.ratings_checked_on)}`,
             ]
               .filter(Boolean)
