@@ -13,13 +13,14 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const response = await next();
 
   if (response.headers.get("content-type")?.includes("text/html") && !response.headers.has("Cache-Control")) {
-    response.headers.set(
-      "Cache-Control",
-      ctx.locals.visualEditing
-        ? "private, no-store"
-        : // Court cache CDN + revalidation en arrière-plan : rapide et à jour en ~1 min
-          "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
-    );
+    if (ctx.locals.visualEditing) response.headers.set("Cache-Control", "private, no-store");
+    else {
+      // Navigateur : toujours redemander la page (une modification Directus se voit au rechargement suivant ;
+      // stale-while-revalidate faisait réafficher une version vieille de 10 min).
+      response.headers.set("Cache-Control", "public, no-cache");
+      // Cache partagé éventuel (CDN devant le site) : court cache + revalidation en arrière-plan
+      response.headers.set("CDN-Cache-Control", "max-age=60, stale-while-revalidate=600");
+    }
   }
   return response;
 });
