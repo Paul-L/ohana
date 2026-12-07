@@ -656,7 +656,18 @@ async function access() {
     await api("POST", "/users", { first_name: "Site web", email: "site-web@example.org", role: webRole, token: WEB_TOKEN, status: "active" });
     console.log("+ utilisateur technique site-web");
   } else {
-    await api("PATCH", `/users/${webUser.id}`, { token: WEB_TOKEN });
+    // Le jeton du site ne doit appartenir qu'à « Site web » (lecture seule) : jamais à un compte humain ou admin
+    const res = await fetch(`${URL_}/users/me?fields=id,email`, { headers: { authorization: `Bearer ${WEB_TOKEN}` } });
+    const owner = res.ok ? ((await res.json()) as { data: { id: string; email: string } }).data : null;
+    if (owner && owner.id !== webUser.id)
+      throw new Error(
+        `DIRECTUS_WEB_TOKEN appartient au compte ${owner.email}, pas à « Site web ». ` +
+          "Mettez dans DIRECTUS_WEB_TOKEN le jeton du service web (Coolify), ou un nouveau jeton réservé au site.",
+      );
+    if (!owner) {
+      await api("PATCH", `/users/${webUser.id}`, { token: WEB_TOKEN });
+      console.log("✓ jeton du site attribué à « Site web »");
+    }
   }
 
   // Propriétaire : gère tout le contenu, sans accès aux réglages techniques
