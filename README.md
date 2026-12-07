@@ -83,9 +83,15 @@ Les disponibilités, prix et couleurs du moteur lui-même se règlent dans le ba
 
 - **Google** : note, nombre d'avis et 50 derniers avis importés chaque nuit (Business Profile API). Le site affiche
   les 6 plus récents notés 4 ou 5 étoiles.
-- **Booking et Tripadvisor** : notes saisies à la main dans Directus (Accueil › Avis), avec la date du relevé
-  (« Notes Booking/Tripadvisor relevées le »). Leurs pages refusent la lecture automatique et l'API Tripadvisor
-  interdit de stocker ou de trier ses avis.
+- **Booking et Tripadvisor** : note et nombre d'avis relevés chaque matin (4 h 30 UTC) par l'extension `ohana-connexions`
+  (`src/ratings.ts`), sans aucun texte d'avis. Chaque carte de note ouvre la plateforme dans un nouvel onglet (« Lien vers les avis »).
+  Le relevé lit les données structurées schema.org (`AggregateRating`) publiées par une page publique : la « Page source »
+  de chaque note (Accueil › Notes), sinon son lien. Booking et Tripadvisor bloquent les robots : la note Booking est lue sur les
+  fiches Mappy et Ohotel de l'établissement (qui la republient ; plusieurs pages sources possibles, séparées par un espace) ; la note Tripadvisor passe par l'API Tripadvisor Content si
+  `TRIPADVISOR_API_KEY` est renseignée (tripadvisor.com/developers, 5 000 appels/mois gratuits), sinon elle garde sa dernière valeur.
+  Garde-fous : note hors échelle ou nombre d'avis en chute de plus de 40 % → valeur refusée ; en cas d'échec, dernière valeur
+  conservée et erreur affichée dans le module Connexions (« Mettre à jour maintenant » pour relancer). Une source qui change :
+  modifier la « Page source » dans Directus, sans toucher au code. « Mise à jour automatique » décochée = note saisie à la main.
 - Règles Google à respecter : avis conservés 30 jours au plus après leur dernière synchronisation (le site ignore
   les plus anciens si la synchro s'arrête), texte jamais modifié. Mention légale sous les avis (Code de la consommation,
   art. L111-7-2) : critères de sélection et absence de vérification.
@@ -105,7 +111,8 @@ Module **Connexions** du back-office (extension `directus/extensions/ohana-conne
 « Connecter Google » et se connecte avec le compte qui gère la fiche ; pour Instagram, elle colle l'adresse d'un flux
 Behold (ou, option, « Connecter via Instagram » si une app Meta est configurée). Le module affiche
 l'état et la dernière synchro, avec « Synchroniser maintenant », « Reconnecter » et « Déconnecter ».
-Les synchros tournent dans Directus (heure UTC) : avis Google chaque nuit à 3 h, photos Instagram le lundi à 4 h.
+Les synchros tournent dans Directus (heure UTC) : avis Google chaque nuit à 3 h, notes Booking/Tripadvisor chaque jour à 4 h 30,
+photos Instagram le lundi à 4 h.
 Les accès sont gardés dans les collections masquées `google_auth` / `instagram_auth`, sans aucune permission :
 seule l'extension les lit (ni le site ni la propriétaire).
 
@@ -160,6 +167,6 @@ jeton (60 jours) est prolongé à chaque synchro.
 
 ### Modifier l'extension
 
-Sources dans `src/` (`google.ts`, `instagram.ts`, `endpoint.ts`, `hook.ts`, `module/`). `pnpm ext:build` puis
+Sources dans `src/` (`google.ts`, `instagram.ts`, `ratings.ts`, `endpoint.ts`, `hook.ts`, `module/`). `pnpm ext:build` puis
 committer `dist/` : la production charge `dist/` tel quel (pas de build côté serveur). En dev, Directus recharge
 l'extension automatiquement (`EXTENSIONS_AUTO_RELOAD`).

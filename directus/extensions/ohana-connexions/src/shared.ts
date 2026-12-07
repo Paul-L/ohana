@@ -9,6 +9,8 @@ export interface Ctx {
 }
 
 export type Provider = "google" | "instagram";
+/** Collections d'état `<nom>_auth` : connexions OAuth + notes des autres plateformes (« ratings »). */
+export type Store = Provider | "ratings";
 
 /**
  * Variables lues directement dans process.env : Directus convertit en nombre les valeurs numériques,
@@ -26,15 +28,15 @@ export async function files(ctx: Ctx) {
   return new ctx.services.FilesService({ schema: await ctx.getSchema(), accountability: null });
 }
 
-export async function readAuth<T>(ctx: Ctx, provider: Provider): Promise<Partial<T>> {
+export async function readAuth<T>(ctx: Ctx, provider: Store): Promise<Partial<T>> {
   return ((await (await items(ctx, `${provider}_auth`)).readSingleton({})) ?? {}) as Partial<T>;
 }
-export async function writeAuth(ctx: Ctx, provider: Provider, data: Record<string, unknown>) {
+export async function writeAuth(ctx: Ctx, provider: Store, data: Record<string, unknown>) {
   await (await items(ctx, `${provider}_auth`)).upsertSingleton(data);
 }
 
 /** Enregistre le résultat d'une synchro (affiché dans le module Connexions). */
-export async function recordSync(ctx: Ctx, provider: Provider, ok: boolean, message: string) {
+export async function recordSync(ctx: Ctx, provider: Store, ok: boolean, message: string) {
   await writeAuth(ctx, provider, { last_sync_at: new Date().toISOString(), last_sync_ok: ok, last_sync_message: message });
   if (ok) ctx.logger.info(`[connexions] ${provider} : ${message}`);
   else ctx.logger.warn(`[connexions] ${provider} : ${message}`);

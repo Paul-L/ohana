@@ -526,7 +526,12 @@ const h2 = "title-xl";
               const Tag = r.url ? "a" : "div";
               return (
                 <li class="flex flex-[1_1_220px]">
-                  <Tag href={r.url ?? undefined} class="flex w-full items-center gap-3.5 rounded-[14px] border border-line bg-white px-5 py-[18px] text-left">
+                  <Tag
+                    href={r.url ?? undefined}
+                    target={r.url ? "_blank" : undefined}
+                    rel={r.url ? "noopener" : undefined}
+                    class="flex w-full items-center gap-3.5 rounded-[14px] border border-line bg-white px-5 py-[18px] text-left"
+                  >
                     <span class="flex flex-col gap-0.5">
                       <span class="flex items-center gap-2">
                         <strong class="font-display text-2xl leading-none font-medium">{r.score}</strong>
@@ -537,6 +542,7 @@ const h2 = "title-xl";
                         {sourceName[r.source]}
                         {r.count ? ` · ${r.count} avis` : ""}
                         {r.label ? ` · ${r.label}` : ""}
+                        {r.url && <span class="sr-only"> (lire les avis, nouvel onglet)</span>}
                       </span>
                     </span>
                   </Tag>
@@ -580,7 +586,7 @@ const h2 = "title-xl";
               {googleReviewsUrl && (
                 <>
                   {" "}
-                  <a href={googleReviewsUrl} class="underline underline-offset-4">Voir tous les avis Google</a>
+                  <a href={googleReviewsUrl} target="_blank" rel="noopener" class="underline underline-offset-4">Voir tous les avis Google</a>
                 </>
               )}
             </p>
@@ -615,7 +621,7 @@ const h2 = "title-xl";
           </div>
         ) : null}
         {reviewsUrl && (
-          <a href={reviewsUrl} class="link-arrow self-center">
+          <a href={reviewsUrl} target="_blank" rel="noopener" class="link-arrow self-center">
             Lire tous les avis →
           </a>
         )}

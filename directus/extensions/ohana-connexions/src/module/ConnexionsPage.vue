@@ -8,6 +8,7 @@
       <p class="intro">
         Reliez les comptes du lodge pour que le site affiche automatiquement les avis Google (chaque nuit) et les dernières
         photos Instagram (chaque lundi). Connectez-vous avec le compte qui gère la fiche Google ou le compte Instagram.
+        Les notes Booking et Tripadvisor se mettent à jour seules.
       </p>
 
       <v-notice v-if="flash" :type="flash.type" class="flash">{{ flash.text }}</v-notice>
@@ -96,6 +97,39 @@
             </template>
           </div>
         </section>
+        <section class="card">
+          <header>
+            <v-icon name="star" />
+            <div>
+              <h2>Notes Booking et Tripadvisor</h2>
+              <p class="state ok">Mises à jour automatiquement chaque matin</p>
+            </div>
+          </header>
+
+          <p class="detail">
+            Seules la note et le nombre d'avis sont relevés ; le site renvoie vers chaque plateforme pour lire les avis.
+            Pour saisir une note à la main, décochez « Mise à jour automatique » dans
+            <router-link to="/content/home">Page d'accueil › Notes</router-link>.
+          </p>
+
+          <ul v-if="status.ratings.entries.length" class="ratings">
+            <li v-for="r in status.ratings.entries" :key="r.source">
+              <strong>{{ r.source }} : {{ r.score ?? "—" }}{{ r.scale ? ` / ${r.scale}` : "" }}</strong>
+              <span>{{ r.count ? ` · ${r.count} avis` : "" }}</span>
+              <span class="muted">
+                · {{ r.auto ? (r.checkedAt ? `relevée le ${date(r.checkedAt)}` : "pas encore relevée") : "saisie à la main" }}
+              </span>
+              <p v-if="r.error" class="sync error">{{ r.error }}</p>
+            </li>
+          </ul>
+          <p v-else class="detail">Aucune note Booking ou Tripadvisor dans Page d'accueil › Notes.</p>
+
+          <last-sync :sync="status.ratings.lastSync" />
+
+          <div class="actions">
+            <v-button secondary :loading="busy === 'ratings-sync'" @click="syncRatings">Mettre à jour maintenant</v-button>
+          </div>
+        </section>
       </template>
     </div>
   </private-view>
@@ -111,6 +145,11 @@ type Sync = { at: string; ok: boolean; message: string } | null;
 interface Status {
   google: { configured: boolean; connected: boolean; email: string | null; location: string | null; locationTitle: string | null; locations: { name: string; title: string }[]; lastSync: Sync };
   instagram: { configured: boolean; connected: boolean; source: "behold" | "api" | null; feedUrl: string | null; username: string | null; expiresAt: string | null; lastSync: Sync };
+  ratings: {
+    tripadvisorApi: boolean;
+    entries: { source: string; score: string | null; scale: number | null; count: number | null; auto: boolean; checkedAt: string | null; error: string | null }[];
+    lastSync: Sync;
+  };
 }
 
 const api = useApi();
@@ -174,6 +213,7 @@ const saveFeed = () =>
     await api.post("/connexions/instagram/feed", { url: feedUrl.value });
     editingFeed.value = false;
   }, "Flux Instagram enregistré, photos importées.");
+const syncRatings = () => run("ratings-sync", () => api.post("/connexions/ratings/sync"));
 const selectLocation = (location: string) => run("google-location", () => api.post("/connexions/google/location", { location }), "Fiche enregistrée.");
 
 onMounted(async () => {
@@ -200,6 +240,9 @@ onMounted(async () => {
 .sync.error { color: var(--theme--danger); }
 .feed { display: flex; gap: 12px; align-items: center; }
 .feed .v-input { flex: 1; }
+.ratings { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.muted { color: var(--theme--foreground-subdued); }
+.detail a { color: var(--theme--primary); text-decoration: underline; }
 .label a { color: var(--theme--primary); text-decoration: underline; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .header-icon { --v-button-color-disabled: var(--theme--foreground); }

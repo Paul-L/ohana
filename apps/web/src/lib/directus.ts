@@ -30,12 +30,24 @@ export interface Home {
   id: number;
   hero_eyebrow: string | null;
   key_facts: { icon: FactIcon; label: string; value: string }[] | null;
-  ratings: { source: RatingSource; score: string; scale: number; count: number | null; label: string | null; url: string | null }[] | null;
+  ratings:
+    | {
+        source: RatingSource;
+        score: string;
+        scale: number;
+        count: number | null;
+        label: string | null;
+        url: string | null;
+        auto?: boolean | null; // false = saisie à la main (sinon relevée chaque jour par l'extension ohana-connexions)
+        data_url?: string | null; // page lue pour le relevé automatique
+        checked_at?: string | null;
+      }[]
+    | null;
   review_quote: string | null;
   review_attribution: string | null;
   review_highlights: { label: string; score: string }[] | null;
   review_highlights_note: string | null;
-  ratings_checked_on: string | null; // "AAAA-MM-JJ" : relevé manuel Booking / Tripadvisor
+  ratings_checked_on: string | null; // "AAAA-MM-JJ" : dernier relevé des notes Booking / Tripadvisor
   ratings_synced_at: string | null; // dernière synchro automatique de la note Google
   booking_image: string | null;
   lodge_images: HomeFile[];

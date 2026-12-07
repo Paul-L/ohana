@@ -58,6 +58,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       INSTAGRAM_APP_ID: ${INSTAGRAM_APP_ID:-}
       INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
+      # Option : API Tripadvisor Content (note Tripadvisor) ; sinon note lue dans les données schema.org
+      TRIPADVISOR_API_KEY: ${TRIPADVISOR_API_KEY:-}
 
   web:
     build:

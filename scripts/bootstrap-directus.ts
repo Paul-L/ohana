@@ -164,6 +164,49 @@ const input = (field: string, name: string, width = "half", type = "string", pla
   meta: { field, interface: "input", width, options: placeholder ? { placeholder } : undefined },
 });
 
+// Notes (Google, Booking, Tripadvisor) : mises à jour automatiquement par l'extension ohana-connexions
+const ratingsField = f.repeater(
+  "ratings",
+  "Notes affichées. Google, Booking et Tripadvisor se mettent à jour seuls chaque jour ; décocher « Mise à jour automatique » pour saisir une note à la main.",
+  "{{source}} {{score}}/{{scale}}",
+  [
+    choice("source", "Site", [["google", "Google"], ["booking", "Booking.com"], ["tripadvisor", "Tripadvisor"]]),
+    {
+      field: "auto",
+      name: "Mise à jour automatique",
+      type: "boolean",
+      schema: { default_value: true },
+      meta: { field: "auto", interface: "boolean", width: "half", options: { label: "Chaque jour" } },
+    },
+    input("score", "Note (ex. 4,9)", "half", "string", "4,9"),
+    input("scale", "Sur", "half", "integer", "5"),
+    input("count", "Nombre d'avis", "half", "integer"),
+    input("label", "Mention (ex. Exceptionnel)"),
+    input("url", "Lien vers les avis (ouvert dans un nouvel onglet)", "full"),
+    {
+      ...input("data_url", "Page source de la note (avancé)", "full"),
+      meta: {
+        field: "data_url",
+        interface: "input",
+        width: "full",
+        note: "Page(s) publique(s) qui publient la note (données schema.org), séparées par un espace, essayées dans l'ordre. Vide = le lien ci-dessus. Booking : fiches Mappy et Ohotel de l'établissement.",
+      },
+    },
+    { field: "checked_at", name: "Relevée le", type: "timestamp", meta: { field: "checked_at", interface: "datetime", width: "half", readonly: true } },
+  ],
+);
+
+/** Met à jour les sous-champs d'une liste répétable existante (ajout de colonnes ; les données ne changent pas). */
+async function syncRepeater(collection: string, field: Field) {
+  if (!(await exists(`/fields/${collection}/${field.field}`))) return;
+  const { meta } = await api<{ meta: { note: string | null; options: unknown } | null }>("GET", `/fields/${collection}/${field.field}`);
+  const want = field.meta as { note: string; options: unknown };
+  if (JSON.stringify(meta?.options) !== JSON.stringify(want.options) || meta?.note !== want.note) {
+    await api("PATCH", `/fields/${collection}/${field.field}`, { meta: { options: want.options, note: want.note } });
+    console.log(`✓ ${collection}.${field.field} : sous-champs mis à jour`);
+  }
+}
+
 // ---------------------------------------------------------------- Schéma
 
 async function schema() {
@@ -271,14 +314,7 @@ async function schema() {
         input("label", "Intitulé"),
         input("value", "Valeur", "full"),
       ]),
-      f.repeater("ratings", "Notes affichées (copiées depuis chaque site)", "{{source}} {{score}}/{{scale}}", [
-        choice("source", "Site", [["google", "Google"], ["booking", "Booking.com"], ["tripadvisor", "Tripadvisor"]]),
-        input("score", "Note (ex. 4,9)", "half", "string", "4,9"),
-        input("scale", "Sur", "half", "integer", "5"),
-        input("count", "Nombre d'avis", "half", "integer"),
-        input("label", "Mention (ex. Exceptionnel)"),
-        input("url", "Lien vers les avis", "full"),
-      ]),
+      ratingsField,
       f.text("review_quote", "Extrait d'un avis réel, copié tel quel"),
       f.string("review_attribution", "Ex. Marie, France · avis Booking.com · juin 2026"),
       f.repeater("review_highlights", "Notes détaillées (ex. Propreté 9,8)", "{{label}} {{score}}", [
@@ -289,6 +325,7 @@ async function schema() {
       f.image("booking_image", "Photo de la section « Réserver en direct »"),
     ],
   );
+  await syncRepeater("home", ratingsField);
   await fileRelation("home", "booking_image");
   await filesField("home", "lodge_images", "home_lodge_images", "Section « Le lodge » : 3 photos, la 1re en grand");
   await filesField("home", "gallery", "home_gallery", "Section « Le lieu en images » : 5 photos, la 1re en grand (remplacées par les photos Instagram dès qu'il y en a)");
@@ -361,7 +398,7 @@ async function schema() {
   const ro = (field: Field): Field => ({ ...field, meta: { ...field.meta, readonly: true } });
   for (const field of [
     ro({ field: "ratings_synced_at", type: "timestamp", meta: { interface: "datetime", width: "half", note: "Note Google mise à jour automatiquement chaque nuit" } }),
-    { field: "ratings_checked_on", type: "date", meta: { interface: "datetime", width: "half", note: "Date du dernier relevé des notes Booking et Tripadvisor (affichée sur le site)" } },
+    { field: "ratings_checked_on", type: "date", meta: { interface: "datetime", width: "half", note: "Date du dernier relevé des notes Booking et Tripadvisor (automatique chaque jour, affichée sur le site)" } },
   ]) await ensureField("home", field);
 
   await ensureCollection(
@@ -455,6 +492,8 @@ async function schema() {
     { field: "username", type: "string", meta: { interface: "input", readonly: true } },
     ...lastSync,
   ]);
+  // État du relevé quotidien des notes Booking / Tripadvisor (affiché dans le module Connexions)
+  await ensureCollection("ratings_auth", { singleton: true, hidden: true, icon: "star" }, [f.id(), ...lastSync]);
   await ensureCollection("google_auth", { singleton: true, hidden: true, icon: "key" }, [
     f.id(),
     { field: "refresh_token", type: "text", meta: { interface: "input", hidden: true } },
@@ -532,6 +571,7 @@ async function notes(collection: string, byField: Record<string, string | null>)
 async function backOffice() {
   const multiline = "Un retour à la ligne = un retour à la ligne sur le site";
   await notes("home", {
+    ratings_checked_on: "Date du dernier relevé des notes Booking et Tripadvisor (automatique chaque jour, affichée sur le site)",
     rooms_eyebrow: "Petite ligne au-dessus du titre",
     rooms_title: multiline,
     rates_title: multiline,

@@ -1,6 +1,7 @@
 // API du module « Connexions » : /connexions/…
 import { type Ctx, type Provider, makeState, checkState, readAuth, publicUrl, errorMessage } from "./shared";
 import { type GoogleAuth, googleConfigured, googleAuthorizeUrl, googleCallback, googleSelectLocation, googleDisconnect, syncGoogle } from "./google";
+import { syncRatings, ratingsStatus, tripadvisorConfigured } from "./ratings";
 import { type InstagramAuth, instagramConfigured, instagramAuthorizeUrl, instagramCallback, instagramDisconnect, instagramSetFeed, syncInstagram } from "./instagram";
 
 const providers = {
@@ -32,6 +33,7 @@ export default {
     router.get("/status", guard, handle(async (_req, res) => {
       const g = await readAuth<GoogleAuth>(ctx, "google");
       const i = await readAuth<InstagramAuth>(ctx, "instagram");
+      const r = await readAuth<{ last_sync_at: string | null; last_sync_ok: boolean | null; last_sync_message: string | null }>(ctx, "ratings");
       const sync = (a: { last_sync_at?: string | null; last_sync_ok?: boolean | null; last_sync_message?: string | null }) =>
         a.last_sync_at ? { at: a.last_sync_at, ok: !!a.last_sync_ok, message: a.last_sync_message ?? "" } : null;
       res.json({
@@ -53,7 +55,14 @@ export default {
           expiresAt: i.expires_at ?? null,
           lastSync: sync(i),
         },
+        ratings: { tripadvisorApi: tripadvisorConfigured(), entries: await ratingsStatus(ctx), lastSync: sync(r) },
       });
+    }));
+
+    // Avant les routes « /:provider/… » (sinon « ratings » serait pris pour un fournisseur OAuth inconnu)
+    router.post("/ratings/sync", guard, handle(async (_req, res) => {
+      await syncRatings(ctx);
+      res.json({ ok: true });
     }));
 
     router.get("/:provider/start", guard, handle(async (req, res) => {
