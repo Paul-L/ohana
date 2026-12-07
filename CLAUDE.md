@@ -12,7 +12,7 @@ Priorités : performance, mobile-first, SEO/GEO, simplicité d'administration po
 ## Commandes
 - `pnpm dev` · `pnpm check` (doit rester à 0 erreur) · `pnpm build`
 - `pnpm cms:up` · `pnpm cms:bootstrap` (idempotent)
-- `pnpm ext:build` : compile l'extension Directus `ohana-connexions` ; **committer `dist/`** (la prod le charge tel quel)
+- `pnpm ext:build` : compile l'extension Directus `ohana-connexions` ; **committer `dist/`** (intégré à l'image Directus de prod par `directus/Dockerfile` : sous Coolify un montage de dossier arrive vide)
 - `pnpm check:contrast [photo|id]` : contraste du texte sur la photo d'accueil (voile réglé dans `src/lib/hero-overlay.ts`, partagé avec la page)
 
 ## Règles

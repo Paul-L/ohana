@@ -173,5 +173,6 @@ jeton (60 jours) est prolongé à chaque synchro.
 ### Modifier l'extension
 
 Sources dans `src/` (`google.ts`, `instagram.ts`, `ratings.ts`, `endpoint.ts`, `hook.ts`, `module/`). `pnpm ext:build` puis
-committer `dist/` : la production charge `dist/` tel quel (pas de build côté serveur). En dev, Directus recharge
+committer `dist/` : la production l'intègre à son image Directus (`directus/Dockerfile`, pas de compilation côté serveur ;
+un montage du dossier ne marche pas sous Coolify, qui ne garde pas les fichiers du dépôt). En dev, Directus recharge
 l'extension automatiquement (`EXTENSIONS_AUTO_RELOAD`).

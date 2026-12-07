@@ -20,7 +20,10 @@ services:
       retries: 10
 
   directus:
-    image: directus/directus:12.6.1
+    # Image avec les extensions intégrées (directus/Dockerfile) : un montage ./directus/extensions arrive vide sous Coolify
+    build:
+      context: ./directus
+    image: ohana-directus:12.6.1
     restart: unless-stopped
     depends_on:
       postgres:
@@ -29,7 +32,6 @@ services:
       - "8055"
     volumes:
       - uploads:/directus/uploads
-      - ./directus/extensions:/directus/extensions
       - ./directus/snapshots:/directus/snapshots
     environment:
       SECRET: ${DIRECTUS_SECRET}

@@ -1,0 +1,7 @@
+# Contexte de build de directus/Dockerfile : seules les extensions compilées (dist/ + package.json) sont utiles
+uploads
+snapshots
+branding
+extensions/*/src
+extensions/*/node_modules
+extensions/*/tsconfig.json
