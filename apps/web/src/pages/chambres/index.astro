@@ -8,7 +8,8 @@ import { editable } from "@/lib/visual-editing";
 const ve = Astro.locals.visualEditing;
 const [rooms, seasons, home] = await Promise.all([
   directus.request(
-    readItems("rooms", { filter: published, sort: ["sort", "name"], fields: ["id", "slug", "name", "numbers", "cover", "price_from", "capacity", "bed", "features"] }),
+    // « * » : un champ ajouté au bootstrap mais pas encore créé en prod ne fait pas échouer la requête
+    readItems("rooms", { filter: published, sort: ["sort", "name"], fields: ["*"] }),
   ),
   directus.request(readItems("seasons", { filter: published, fields: ["price_double", "price_single"] })),
   directus.request(readSingleton("home", { fields: ["id", "rooms_eyebrow", "rooms_title", "rooms_intro"] })).catch(() => null),

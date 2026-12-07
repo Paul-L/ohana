@@ -22,7 +22,8 @@ const [home, [lodge], rooms, seasons, faq, reviews, instagram] = await Promise.a
     .catch(() => null) as Promise<Home | null>,
   directus.request(readItems("pages", { filter: { ...published, slug: { _eq: "accueil" } }, limit: 1 })),
   directus.request(
-    readItems("rooms", { filter: published, sort: ["sort", "name"], fields: ["id", "slug", "name", "numbers", "cover", "price_from", "capacity", "bed", "features"] }),
+    // « * » : un champ ajouté au bootstrap mais pas encore créé en prod ne fait pas échouer la requête
+    readItems("rooms", { filter: published, sort: ["sort", "name"], fields: ["*"] }),
   ),
   directus.request(readItems("seasons", { filter: published, sort: ["sort"] })),
   directus.request(readItems("faq", { filter: published, sort: ["sort"] })),
