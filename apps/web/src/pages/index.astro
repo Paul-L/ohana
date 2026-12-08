@@ -81,6 +81,15 @@ const sourceName = { google: "Google", booking: "Booking.com", tripadvisor: "Tri
 type Rating = NonNullable<Home["ratings"]>[number];
 // Note lue en direct : attribution « Google Maps » exigée par Google
 const ratingName = (r: Rating) => (r.live ? "Google Maps" : sourceName[r.source]);
+// Logos des plateformes : fichiers officiels déposés dans src/assets/logos/<source>.svg|png (sinon le nom s'affiche).
+// Google : logo d'attribution « Google Maps » fourni par Google (obligatoire pour la note lue en direct).
+const logoFiles = import.meta.glob<{ default: ImageMetadata }>("../assets/logos/*.{svg,png,webp}", { eager: true });
+const logoOf = (r: Rating) => Object.entries(logoFiles).find(([path]) => path.includes(`/logos/${r.source}.`))?.[1].default;
+// Extrait d'avis : celui saisi dans Directus, sinon un avis Google 5 étoiles court, lu en direct (jamais modifié)
+const liveQuote = home?.review_quote
+  ? undefined
+  : (placeRating?.reviews.find((r) => r.rating === 5 && r.text.length >= 60 && r.text.length <= 320) ??
+    placeRating?.reviews.find((r) => r.rating >= 4 && r.text.length <= 320));
 const ratings = (() => {
   const list: Rating[] = (home?.ratings ?? []).filter((r) => r.score);
   if (!placeRating) return list;
@@ -192,7 +201,11 @@ const h2 = "title-xl";
               <>
                 {i > 0 && <span aria-hidden="true" class="h-6 w-px bg-line" />}
                 <span class="inline-flex items-center gap-2" aria-hidden="true">
-                  <span class="text-xs font-medium text-muted">{ratingName(r)}</span>
+                  {logoOf(r) ? (
+                    <img src={logoOf(r)!.src} alt="" class="h-4 w-auto" />
+                  ) : (
+                    <span class="text-xs font-medium text-muted">{ratingName(r)}</span>
+                  )}
                   {r.scale === 5 ? (
                     <>
                       <Stars score={scoreValue(r.score)} />
@@ -537,7 +550,7 @@ const h2 = "title-xl";
 
   <!-- AVIS -->
   {
-    home && (ratings.length > 0 || home.review_quote || reviews.length > 0) && (
+    home && (ratings.length > 0 || home.review_quote || liveQuote || reviews.length > 0) && (
       <section
         id="avis"
         class="mx-auto mt-12 flex max-w-[1040px] flex-col items-center gap-6 px-4 text-center md:mt-[140px] md:px-6"
@@ -561,8 +574,8 @@ const h2 = "title-xl";
                         <span class="text-sm text-muted">/ {r.scale}</span>
                         {r.scale === 5 && <Stars score={scoreValue(r.score)} size={15} />}
                       </span>
-                      <span class="text-[13px] text-muted">
-                        {ratingName(r)}
+                      <span class="flex items-center gap-1.5 text-[13px] text-muted">
+                        {logoOf(r) ? <img src={logoOf(r)!.src} alt={ratingName(r)} class="h-4 w-auto" /> : ratingName(r)}
                         {r.count ? ` · ${r.count} avis` : ""}
                         {r.label ? ` · ${r.label}` : ""}
                         {r.url && <span class="sr-only"> (lire les avis, nouvel onglet)</span>}
@@ -627,6 +640,24 @@ const h2 = "title-xl";
                 {home.review_attribution}
               </figcaption>
             )}
+          </figure>
+        )}
+        {liveQuote && (
+          <figure class="mt-6 flex flex-col items-center gap-6">
+            <blockquote class="max-w-[820px] font-display text-[clamp(24px,2.6vw,34px)] leading-[1.3] font-light tracking-[-0.01em] whitespace-pre-line">
+              « {liveQuote.text} »
+            </blockquote>
+            <figcaption class="text-[15px] text-muted">
+              {liveQuote.authorUrl ? (
+                <a href={liveQuote.authorUrl} target="_blank" rel="noopener nofollow" class="underline underline-offset-4">
+                  {liveQuote.author}
+                </a>
+              ) : (
+                liveQuote.author
+              )}
+              {" · avis Google Maps"}
+              {liveQuote.when && ` · ${liveQuote.when}`}
+            </figcaption>
           </figure>
         )}
         {home.review_highlights?.length ? (

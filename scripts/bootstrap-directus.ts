@@ -93,15 +93,20 @@ const f = {
   }),
 };
 
+/** Champs créés pendant CE passage : seuls ceux-là reçoivent un contenu d'exemple (fillEmpty). */
+const createdFields = new Set<string>();
+
 async function ensureCollection(collection: string, meta: Record<string, unknown>, fields: Field[]) {
   if (!(await exists(`/collections/${collection}`))) {
     await api("POST", "/collections", { collection, meta, schema: {}, fields });
+    for (const f of fields) createdFields.add(`${collection}.${f.field}`);
     console.log(`+ collection ${collection}`);
     return;
   }
   for (const field of fields) {
     if (!(await exists(`/fields/${collection}/${field.field}`))) {
       await api("POST", `/fields/${collection}`, field);
+      createdFields.add(`${collection}.${field.field}`);
       console.log(`+ champ ${collection}.${field.field}`);
     }
   }
@@ -110,6 +115,7 @@ async function ensureCollection(collection: string, meta: Record<string, unknown
 async function ensureField(collection: string, field: Field) {
   if (!(await exists(`/fields/${collection}/${field.field}`))) {
     await api("POST", `/fields/${collection}`, field);
+    createdFields.add(`${collection}.${field.field}`);
     console.log(`+ champ ${collection}.${field.field}`);
   }
 }
@@ -1129,9 +1135,15 @@ async function migrateLodge() {
 }
 
 /** Renseigne les champs vides d'un singleton (n'écrase jamais une valeur saisie). */
+/**
+ * Contenu d'exemple d'un singleton : seulement pour les champs créés pendant ce passage (installation neuve ou
+ * nouveau champ). Un champ existant laissé vide exprès (ex. extrait d'avis retiré) n'est jamais re-rempli.
+ */
 async function fillEmpty(singleton: string, defaults: Record<string, unknown>) {
   const current = (await api<Record<string, unknown> | null>("GET", `/items/${singleton}`)) ?? {};
-  const patch = Object.fromEntries(Object.entries(defaults).filter(([k]) => current[k] == null || current[k] === ""));
+  const patch = Object.fromEntries(
+    Object.entries(defaults).filter(([k]) => createdFields.has(`${singleton}.${k}`) && (current[k] == null || current[k] === "")),
+  );
   if (Object.keys(patch).length) {
     await api("PATCH", `/items/${singleton}`, patch);
     console.log(`+ ${singleton} : ${Object.keys(patch).join(", ")}`);
