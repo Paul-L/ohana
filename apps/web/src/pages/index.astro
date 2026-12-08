@@ -194,7 +194,7 @@ const h2 = "title-xl";
           <a
             href="#avis"
             aria-label={`Note de ${ratingsLabel}, lire les avis`}
-            class="mt-4 inline-flex min-h-11 flex-wrap items-center gap-3 self-start rounded-full bg-white py-1.5 pr-4 pl-3 text-sm text-ink shadow-[0_8px_24px_rgba(0,0,0,0.18)] md:mt-7 md:min-h-12 md:pr-[18px] md:text-[15px]"
+            class="mt-4 inline-flex min-h-11 flex-nowrap items-center gap-2 self-start rounded-full bg-white py-1.5 pr-3 pl-3 text-sm whitespace-nowrap text-ink sm:gap-3 sm:pr-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] md:mt-7 md:min-h-12 md:pr-[18px] md:text-[15px]"
             {...edit("ratings", "drawer")}
           >
             {heroRatings.map((r, i) => (
@@ -208,7 +208,10 @@ const h2 = "title-xl";
                   )}
                   {r.scale === 5 ? (
                     <>
-                      <Stars score={scoreValue(r.score)} />
+                      {/* Étoiles masquées sur petit écran : le bandeau tient sur une ligne */}
+                      <span class="hidden sm:inline-flex">
+                        <Stars score={scoreValue(r.score)} />
+                      </span>
                       <strong>{r.score}</strong>
                     </>
                   ) : (

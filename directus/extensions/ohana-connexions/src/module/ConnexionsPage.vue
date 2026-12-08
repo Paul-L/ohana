@@ -25,8 +25,9 @@
             </div>
           </header>
 
-          <v-notice v-if="!status.google.configured" type="warning">
-            Application Google non configurée sur le serveur (identifiants à renseigner par le développeur, voir README).
+          <v-notice v-if="!status.google.configured" type="info">
+            La note et un extrait d'avis Google s'affichent déjà sur le site, en direct. L'import de tous les avis Google
+            sera activé par le développeur : rien à faire de votre côté.
           </v-notice>
 
           <template v-else>
