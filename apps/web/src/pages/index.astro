@@ -26,13 +26,13 @@ const [home, [lodge], rooms, seasons, faq, instagram, placeRating] = await Promi
   ),
   directus.request(readItems("seasons", { filter: published, sort: ["sort"] })),
   directus.request(readItems("faq", { filter: published, sort: ["sort"] })),
-  // Photos Instagram (synchro hebdomadaire) : les 5 plus récentes remplacent la galerie saisie à la main
+  // Photos Instagram (synchro hebdomadaire) : les 9 plus récentes (ou 5) remplacent la galerie saisie à la main
   directus
     .request(
       readItems("instagram_posts", {
         filter: { visible: { _eq: true }, image: { _nnull: true } },
         sort: ["-posted_at"],
-        limit: 5,
+        limit: 9,
         fields: ["id", "image", "permalink"],
       }),
     )
@@ -44,10 +44,12 @@ const [home, [lodge], rooms, seasons, faq, instagram, placeRating] = await Promi
 const sorted = (files: HomeFile[] | undefined) => [...(files ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map((f) => f.directus_files_id);
 const lodgeImages = sorted(home?.lodge_images).slice(0, 5);
 const bookingImages = [home?.booking_image, home?.booking_image_2].filter((id): id is string => !!id);
-const instagramPhotos = instagram.length >= 5 ? instagram : [];
+// Galerie : 1 grande photo + 4 petites, puis une rangée de 4 quand il y a 9 photos (grille complète, pas de trou)
+const fullGrid = <T,>(list: T[]) => list.slice(0, list.length >= 9 ? 9 : 5);
+const instagramPhotos = instagram.length >= 5 ? fullGrid(instagram) : [];
 const gallery: { id: string; href?: string }[] = instagramPhotos.length
   ? instagramPhotos.map((p) => ({ id: p.image!, href: p.permalink }))
-  : sorted(home?.gallery).slice(0, 5).map((id) => ({ id }));
+  : fullGrid(sorted(home?.gallery)).map((id) => ({ id }));
 // Textes alternatifs saisis dans la médiathèque (description ou titre de chaque image)
 const alts = await fileAlts([settings?.hero_image, ...bookingImages, ...lodgeImages, ...gallery.map((g) => g.id), ...rooms.map((r) => r.cover)]);
 const alt = (id: string | null | undefined) => (id && alts.get(id)) || "";

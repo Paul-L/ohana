@@ -170,6 +170,17 @@ const input = (field: string, name: string, width = "half", type = "string", pla
   meta: { field, interface: "input", width, options: placeholder ? { placeholder } : undefined },
 });
 
+// Bandeau noir sous la photo d'accueil (infos clés avec icône)
+const keyFactsField = f.repeater("key_facts", "Bandeau noir sous la photo", "{{label}} : {{value}}", [
+  choice("icon", "Icône", [
+    ["bed", "Lit"], ["arrival", "Arrivée"], ["departure", "Départ"], ["breakfast", "Petit-déjeuner"],
+    ["beach", "Plage"], ["pool", "Piscine"], ["wifi", "Wi-Fi"], ["parking", "Parking"],
+    ["golf", "Golf"], ["charging", "Borne de recharge"],
+  ]),
+  input("label", "Intitulé"),
+  input("value", "Valeur", "full"),
+]);
+
 // Notes (Google, Booking, Tripadvisor) : mises à jour automatiquement par l'extension ohana-connexions
 const ratingsField = f.repeater(
   "ratings",
@@ -312,14 +323,7 @@ async function schema() {
     [
       f.id(),
       f.string("hero_eyebrow", "Petite ligne au-dessus du grand titre"),
-      f.repeater("key_facts", "Bandeau noir sous la photo", "{{label}} : {{value}}", [
-        choice("icon", "Icône", [
-          ["bed", "Lit"], ["arrival", "Arrivée"], ["departure", "Départ"], ["breakfast", "Petit-déjeuner"],
-          ["beach", "Plage"], ["pool", "Piscine"], ["wifi", "Wi-Fi"], ["parking", "Parking"],
-        ]),
-        input("label", "Intitulé"),
-        input("value", "Valeur", "full"),
-      ]),
+      keyFactsField,
       ratingsField,
       f.text("review_quote", "Extrait d'un avis réel, copié tel quel"),
       f.string("review_attribution", "Ex. Marie, France · avis Booking.com · juin 2026"),
@@ -332,9 +336,10 @@ async function schema() {
     ],
   );
   await syncRepeater("home", ratingsField);
+  await syncRepeater("home", keyFactsField);
   await fileRelation("home", "booking_image");
   await filesField("home", "lodge_images", "home_lodge_images", "Section « Le lodge » : 3 photos, la 1re en grand");
-  await filesField("home", "gallery", "home_gallery", "Section « Le lieu en images » : 5 photos, la 1re en grand (remplacées par les photos Instagram dès qu'il y en a)");
+  await filesField("home", "gallery", "home_gallery", "Section « Le lieu en images » : 9 photos (ou 5), la 1re en grand (remplacées par les photos Instagram dès qu'il y en a au moins 5)");
 
   await ensureCollection(
     "seasons",
@@ -369,6 +374,7 @@ async function schema() {
   const ICONS: [string, string][] = [
     ["age", "Âge"], ["no", "Interdit"], ["group", "Groupe"], ["card", "Paiement"], ["bed", "Lit"], ["breakfast", "Petit-déjeuner"],
     ["pool", "Piscine"], ["wifi", "Wi-Fi"], ["parking", "Parking"], ["arrival", "Arrivée"], ["departure", "Départ"], ["beach", "Plage"],
+    ["golf", "Golf"], ["charging", "Borne de recharge"],
   ];
   const multiline = "Un retour à la ligne = un retour à la ligne sur le site (grands écrans)";
   for (const field of [
@@ -590,6 +596,7 @@ async function backOffice() {
   await notes("home", {
     lodge_images: "Section « Le lodge » : 5 photos, la 1re en grand à gauche",
     booking_image: "1re photo de la section « Réserver en direct »",
+    gallery: "Section « Le lieu en images » : 9 photos (ou 5), la 1re en grand (remplacées par les photos Instagram dès qu'il y en a au moins 5)",
     rooms_eyebrow: "Petite ligne au-dessus du titre",
     rooms_title: multiline,
     rates_title: multiline,

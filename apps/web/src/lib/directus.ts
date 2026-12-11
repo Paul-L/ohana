@@ -23,7 +23,7 @@ export interface Settings {
   longitude: number | null;
 }
 
-export type FactIcon = "bed" | "arrival" | "departure" | "breakfast" | "beach" | "pool" | "wifi" | "parking";
+export type FactIcon = "bed" | "arrival" | "departure" | "breakfast" | "beach" | "pool" | "wifi" | "parking" | "golf" | "charging";
 export type RatingSource = "google" | "booking" | "tripadvisor";
 
 export interface Home {

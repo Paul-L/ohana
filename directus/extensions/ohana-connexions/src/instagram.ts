@@ -16,7 +16,7 @@ export interface InstagramAuth {
 }
 
 const GRAPH = "https://graph.instagram.com";
-const KEEP = 12; // publications conservées (le site en affiche 5)
+const KEEP = 12; // publications conservées (le site en affiche 9, ou 5)
 const FOLDER = "Instagram";
 
 export const instagramConfigured = () => !!(env("INSTAGRAM_APP_ID") && env("INSTAGRAM_APP_SECRET"));
