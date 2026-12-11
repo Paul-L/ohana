@@ -115,11 +115,13 @@ async function render(buffer: Buffer, w: number, h: number, mobile: boolean) {
 
   // Luminance relative de chaque pixel après application du voile (mêmes couches que la page)
   const lum = new Float32Array(w * h);
-  const vert = new Float32Array(h).map((_, y) => alphaAt(HERO_OVERLAY.fromBottom, 1 - (y + 0.5) / h));
-  const horiz = new Float32Array(w).map((_, x) => (mobile ? 0 : alphaAt(HERO_OVERLAY.fromLeftDesktop, (x + 0.5) / w)));
+  const { rx, ry, stops } = HERO_OVERLAY.cornerDesktop;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const a = 1 - (1 - HERO_OVERLAY.base) * (1 - vert[y]) * (1 - horiz[x]);
+      // Mobile et tablette : dégradé depuis le bas ; ordinateur : ellipse centrée sur le coin bas gauche (comme le CSS)
+      const a = mobile
+        ? alphaAt(HERO_OVERLAY.fromBottom, 1 - (y + 0.5) / h)
+        : alphaAt(stops, Math.hypot((x + 0.5) / (rx * w), (h - y - 0.5) / (ry * h)));
       const i = (y * w + x) * 3;
       const [r, g, b] = [0, 1, 2].map((k) => data[i + k] * (1 - a) + OVERLAY_RGB[k] * a);
       lum[y * w + x] = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -153,7 +155,7 @@ let failed = false;
 let warned = false;
 for (const width of [390, 768, 1024, 1280, 1440, 1920, 2560]) {
   const { height, mobile, zones } = layout(width, eyebrow, title);
-  const lum = await render(buffer, width, height, mobile);
+  const lum = await render(buffer, width, height, width < 1024); // dégradé du bas jusqu'à 1024 px (lg)
   console.log(`${width} px${mobile ? " (mobile)" : ""}`);
   for (const z of zones) {
     const c = worstContrast(lum, width, height, z.box);

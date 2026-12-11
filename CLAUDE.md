@@ -21,6 +21,7 @@ Priorités : performance, mobile-first, SEO/GEO, simplicité d'administration po
 - Modifier le schéma = mettre à jour **à la fois** `scripts/bootstrap-directus.ts` et les types de `src/lib/directus.ts`. Ajouts uniquement (le script ne supprime rien).
 - Chaque élément éditable reçoit `{...editable(Astro.locals.visualEditing, collection, id, fields)}` ; rien de plus pour l'éditeur visuel.
 - Images : `assetUrl(id, { width })` (transformations Directus, format auto) + `srcset`, `loading="lazy"` sauf l'image LCP (`fetchpriority="high"`). Photo en `object-cover` dans un cadre de format fixe : passer le format à `srcset(id, widths, ratio)` (recadrage Directus, sinon photo floue), `<picture>` si le format change entre mobile et ordinateur.
+- Texte enrichi (`input-rich-text-html`) : l'éditeur de Directus 12 passe en lecture seule si le HTML diffère de ce qu'il écrit lui-même (ex. `<li>texte</li>` au lieu de `<li><p>texte</p></li>`) ; écrire le contenu dans sa forme.
 - Back-office pensé pour une propriétaire non technique : pas de texte enrichi quand une liste suffit (répéteur), titres visibles sur mobile comme sur ordinateur, liens croisés (`presentation-links`, URL sans `/admin`) entre écrans qui se complètent.
 - Zéro JS client par défaut (exception : le widget Elloha, chargé à l'approche de la barre). Pas de framework UI (React/Vue) sans raison forte.
 - Textes de l'interface en français. Données structurées schema.org dans `layouts/Base.astro`.

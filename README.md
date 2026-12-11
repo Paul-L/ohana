@@ -43,7 +43,7 @@ docker-compose.prod.yml   Prod Coolify (Postgres + Directus + web)
 | `pages` | Pages libres (conditions de vente, mentions légales…). L'ancienne page `accueil` est archivée : « Le lodge » se modifie dans `home` |
 | `rooms` (+ `rooms_files`) | Chambres, photo principale, galerie |
 | `home`, `seasons`, `faq` | Textes de l'accueil, tarifs, questions fréquentes |
-| `reviews` | Avis Google, importés chaque nuit (la propriétaire peut en masquer) |
+| `reviews` | Avis Google, importés chaque nuit (écran masqué du menu ; plus affichés sur l'accueil, qui ne montre que les notes) |
 | `instagram_posts` | Dernières photos Instagram, importées chaque semaine : remplacent la galerie de l'accueil |
 
 Rôles : **Propriétaire** (contenu, pas de réglages techniques), **Site web** (token statique du serveur Astro).
@@ -106,8 +106,8 @@ Les disponibilités, prix et couleurs du moteur lui-même se règlent dans le ba
 Les 12 dernières publications du compte (photos, 1re image des carrousels, couverture des vidéos) sont importées
 chaque lundi dans la médiathèque Directus (dossier « Instagram ») ; les plus anciennes sont retirées avec leur image.
 La galerie « Le lieu en images » de l'accueil affiche les 5 plus récentes, chacune liée à sa publication. Moins de
-5 photos → la galerie saisie à la main (Accueil › Galerie) reprend sa place. La propriétaire peut masquer une photo
-(Contenu du site › Photos Instagram › « Afficher ») et donner un texte alternatif (description dans la médiathèque).
+5 photos → la galerie saisie à la main (Accueil › Galerie) reprend sa place. L'écran « Photos Instagram » est masqué du
+menu (tout est automatique) ; texte alternatif : description de l'image dans la médiathèque.
 Le lien « Suivre sur Instagram » est rempli automatiquement s'il est vide (Réglages › Coordonnées).
 
 ## Connexions Google et Instagram

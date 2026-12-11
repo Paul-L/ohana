@@ -76,4 +76,7 @@
 .prose-ohana :where(h2) { @apply mt-10 mb-4 text-2xl font-light; font-family: var(--font-display); }
 .prose-ohana :where(h3) { @apply mt-8 mb-3 text-xl font-medium; font-family: var(--font-display); }
 .prose-ohana :where(ul) { @apply my-4 list-disc pl-6; }
+.prose-ohana :where(ol) { @apply my-4 list-decimal pl-6; }
+/* L'éditeur de Directus 12 écrit <li><p>…</p></li> : pas de marge de paragraphe dans une liste */
+.prose-ohana :where(li > p) { @apply my-1; }
 .prose-ohana :where(a) { @apply underline underline-offset-4; }

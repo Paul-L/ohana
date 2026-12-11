@@ -51,6 +51,7 @@ export interface Home {
   ratings_checked_on: string | null; // "AAAA-MM-JJ" : dernier relevé des notes Booking / Tripadvisor
   ratings_synced_at: string | null; // dernière synchro automatique de la note Google
   booking_image: string | null;
+  booking_image_2: string | null;
   lodge_images: HomeFile[];
   gallery: HomeFile[];
   rooms_eyebrow: string | null;

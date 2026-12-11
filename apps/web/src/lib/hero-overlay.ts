@@ -8,26 +8,41 @@ export const OVERLAY_RGB = [17, 17, 17] as const;
 export type Stops = readonly (readonly [number, number])[];
 
 export const HERO_OVERLAY = {
-  /** Voile uniforme léger sur toute la photo */
-  base: 0.18,
-  /** Dégradé depuis le BAS de la photo (le texte est calé en bas) */
+  /** Mobile et tablette (< 1024 px) : dégradé depuis le BAS, le titre occupe toute la largeur */
   fromBottom: [
-    [0, 0.62],
-    [0.55, 0.5],
-    [0.85, 0],
+    [0, 0.69],
+    [0.55, 0.59],
+    [0.85, 0.18],
+    [1, 0.12],
   ] as Stops,
-  /** Dégradé depuis la GAUCHE, à partir de 768 px (texte aligné à gauche) */
-  fromLeftDesktop: [
-    [0, 0.45],
-    [0.45, 0.3],
-    [0.75, 0],
-  ] as Stops,
+  /**
+   * Ordinateur (≥ 1024 px) : ellipse centrée sur le coin BAS GAUCHE (sous le texte), le reste de la photo garde sa lumière.
+   * rx / ry : rayons en fraction de la largeur / hauteur du bandeau.
+   */
+  cornerDesktop: {
+    rx: 1.0,
+    ry: 2.0,
+    stops: [
+      [0, 0.75],
+      [0.5, 0.55],
+      [1, 0],
+    ] as Stops,
+  },
 };
 
-/** Dégradé CSS équivalent, ex. linear-gradient(to top, rgb(17 17 17 / 0.62) 0%, …) */
+/** Dégradé CSS linéaire, ex. linear-gradient(to top, rgb(17 17 17 / 0.6) 0%, …) */
 export function cssGradient(direction: "to top" | "to right", stops: Stops) {
+  return `linear-gradient(${direction}, ${cssStops(stops)})`;
+}
+
+/** Dégradé CSS radial centré en bas à gauche, rayons en % de la largeur / hauteur */
+export function cssCornerGradient({ rx, ry, stops }: { rx: number; ry: number; stops: Stops }) {
+  return `radial-gradient(ellipse ${rx * 100}% ${ry * 100}% at 0% 100%, ${cssStops(stops)})`;
+}
+
+function cssStops(stops: Stops) {
   const [r, g, b] = OVERLAY_RGB;
-  return `linear-gradient(${direction}, ${stops.map(([pos, a]) => `rgb(${r} ${g} ${b} / ${a}) ${pos * 100}%`).join(", ")})`;
+  return stops.map(([pos, a]) => `rgb(${r} ${g} ${b} / ${a}) ${pos * 100}%`).join(", ");
 }
 
 /** Opacité du voile à la position t (0→1) pour une liste d'arrêts (interpolation linéaire, comme le CSS) */

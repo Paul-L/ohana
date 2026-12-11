@@ -461,6 +461,10 @@ async function schema() {
     f.repeater("lodge_points", "Une ligne par atout (ex. Piscine chauffée du 15 juin au 15 septembre, de 10 h 30 à 20 h)", "{{text}}", [input("text", "Texte", "full")]),
   ]) await ensureField("home", field);
 
+  // « Réserver en direct » : deux photos côte à côte
+  await ensureField("home", f.image("booking_image_2", "2e photo de la section « Réserver en direct », à droite de la 1re"));
+  await fileRelation("home", "booking_image_2");
+
   // Liens entre les écrans qui se complètent (ex. Page d'accueil › Chambres ↔ Chambres)
   const go = (field: string, links: [label: string, icon: string, url: string][]): Field => ({
     field,
@@ -475,8 +479,6 @@ async function schema() {
   for (const field of [
     go("rooms_link", [["Modifier les chambres (nom, photos, prix, description)", "bed", "/content/rooms"]]),
     go("rates_link", [["Modifier les saisons et les prix", "calendar_month", "/content/seasons"]]),
-    go("gallery_link", [["Photos Instagram", "photo_camera", "/content/instagram_posts"], ["Connecter Instagram", "link", "/connexions"]]),
-    go("reviews_link", [["Avis Google (afficher ou masquer)", "reviews", "/content/reviews"], ["Connecter Google", "link", "/connexions"]]),
     go("faq_link", [["Modifier les questions fréquentes", "help", "/content/faq"]]),
   ]) await ensureField("home", field);
   await ensureField("rooms", go("home_link", [["Titre et introduction de la section « Chambres » de l'accueil", "home", "/content/home"]]));
@@ -586,7 +588,8 @@ async function backOffice() {
   }
   const multiline = "Un retour à la ligne = un retour à la ligne sur le site";
   await notes("home", {
-    ratings_checked_on: "Date du dernier relevé des notes Booking et Tripadvisor (automatique chaque jour, affichée sur le site)",
+    lodge_images: "Section « Le lodge » : 5 photos, la 1re en grand à gauche",
+    booking_image: "1re photo de la section « Réserver en direct »",
     rooms_eyebrow: "Petite ligne au-dessus du titre",
     rooms_title: multiline,
     rates_title: multiline,
@@ -605,21 +608,14 @@ async function backOffice() {
     [
       "Réserver en direct",
       [
-        ["booking_eyebrow", "Sur-titre"], ["booking_title", "Titre"], ["booking_image", "Photo"], ["booking_steps", "Étapes"],
+        ["booking_eyebrow", "Sur-titre"], ["booking_title", "Titre"], ["booking_image", "Photo 1"], ["booking_image_2", "Photo 2"], ["booking_steps", "Étapes"],
         ["cancellation_title", "Titre annulation"], ["cancellation_tiers", "Conditions d'annulation"], ["cancellation_note", "Précision annulation"],
         ["good_to_know_title", "Titre « bon à savoir »"], ["good_to_know", "Bon à savoir"],
       ],
     ],
     ["Le lodge", [["lodge_eyebrow", "Sur-titre"], ["lodge_title", "Titre"], ["lodge_intro", "Texte"], ["lodge_points", "Liste des atouts"], ["lodge_images", "Photos"]]],
-    ["Galerie", [["gallery_eyebrow", "Sur-titre"], ["gallery_title", "Titre"], ["gallery", "Photos (si Instagram n'est pas connecté)"], ["gallery_link", "Instagram"]]],
-    [
-      "Avis",
-      [
-        ["reviews_link", "Avis Google"], ["reviews_eyebrow", "Sur-titre"], ["ratings", "Notes"], ["review_quote", "Extrait d'avis"], ["review_attribution", "Auteur de l'avis"],
-        ["review_highlights", "Notes détaillées"], ["review_highlights_note", "Source des notes détaillées"],
-        ["ratings_checked_on", "Notes Booking/Tripadvisor relevées le"], ["ratings_synced_at", "Note Google mise à jour le"],
-      ],
-    ],
+    ["Galerie", [["gallery_eyebrow", "Sur-titre"], ["gallery_title", "Titre"], ["gallery", "Photos (si Instagram n'est pas connecté)"]]],
+    ["Avis", [["reviews_eyebrow", "Sur-titre"], ["ratings", "Notes"]]],
     ["Infos pratiques", [["faq_link", "Les questions elles-mêmes"], ["faq_eyebrow", "Sur-titre"], ["faq_title", "Titre"], ["faq_intro", "Phrase d'introduction"]]],
     ["Accès", [["access_eyebrow", "Sur-titre"]]],
   ]);
@@ -886,8 +882,6 @@ async function navigation() {
     ["rooms", FOLDER, 2],
     ["seasons", FOLDER, 3],
     ["faq", FOLDER, 4],
-    ["reviews", FOLDER, 5],
-    ["instagram_posts", FOLDER, 6],
     ["pages", FOLDER, 7],
     ["settings", FOLDER, 8],
   ];
@@ -907,7 +901,8 @@ async function navigation() {
  * Rien n'est supprimé : ils sont seulement masqués dans le back-office, les données restent en base.
  */
 async function retired() {
-  for (const collection of ["booking_requests", "booking_form"]) {
+  // Avis Google et Photos Instagram : alimentés automatiquement (module Connexions), rien à y faire pour la propriétaire
+  for (const collection of ["booking_requests", "booking_form", "reviews", "instagram_posts"]) {
     if (!(await exists(`/collections/${collection}`))) continue;
     const { meta } = await api<{ meta: { hidden: boolean } }>("GET", `/collections/${collection}`);
     if (!meta.hidden) {
@@ -915,7 +910,19 @@ async function retired() {
       console.log(`- collection ${collection} masquée`);
     }
   }
-  for (const [collection, field] of [["settings", "notification_email"], ["rooms", "elloha_offer_id"]]) {
+  for (const [collection, field] of [
+    ["settings", "notification_email"],
+    ["rooms", "elloha_offer_id"],
+    // Accueil : liens vers les écrans masqués ; extrait d'avis, notes détaillées et dates de relevé, plus affichés sur le site
+    ["home", "gallery_link"],
+    ["home", "reviews_link"],
+    ["home", "review_quote"],
+    ["home", "review_attribution"],
+    ["home", "review_highlights"],
+    ["home", "review_highlights_note"],
+    ["home", "ratings_checked_on"],
+    ["home", "ratings_synced_at"],
+  ]) {
     if (!(await exists(`/fields/${collection}/${field}`))) continue;
     const { meta } = await api<{ meta: { hidden: boolean } | null }>("GET", `/fields/${collection}/${field}`);
     if (!meta?.hidden) {
