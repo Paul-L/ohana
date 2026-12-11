@@ -83,6 +83,8 @@ interface BeholdFeed {
     timestamp: string;
     permalink: string;
     mediaType: Media["media_type"];
+    mediaUrl?: string;
+    thumbnailUrl?: string;
     caption?: string;
     sizes?: Partial<Record<"small" | "medium" | "large" | "full", { mediaUrl: string }>>;
   }[];
@@ -90,14 +92,19 @@ interface BeholdFeed {
 
 async function fetchBehold(url: string) {
   const feed = await json<BeholdFeed>(await fetch(url, { signal: AbortSignal.timeout(30_000) }), "Flux Behold");
-  // Images hébergées par Behold (webp, la version « large » fait 1000 px de large ; vignette pour les vidéos)
+  // Images hébergées par Behold (la version « large » fait 1000 px de large ; vignette pour les vidéos), puis repli sur
+  // l'original Instagram : Behold répond 403 tant qu'il n'a pas généré ses copies (flux tout neuf)
   const media = (feed.posts ?? []).map((p) => ({
     id: p.id,
     caption: p.caption,
     media_type: p.mediaType,
     permalink: p.permalink,
     timestamp: p.timestamp,
-    image: p.sizes?.large?.mediaUrl ?? p.sizes?.full?.mediaUrl ?? p.sizes?.medium?.mediaUrl,
+    images: [
+      p.sizes?.large?.mediaUrl,
+      p.sizes?.full?.mediaUrl,
+      p.mediaType === "VIDEO" ? p.thumbnailUrl : p.mediaUrl,
+    ].filter((u): u is string => !!u),
   }));
   return { username: feed.username ?? null, media };
 }
@@ -145,7 +152,23 @@ async function fetchMedia(ctx: Ctx, auth: Partial<InstagramAuth>) {
     token,
   );
   // Photos, carrousels (1re image) et couvertures de vidéos
-  return { username: me.username, media: data.map((m) => ({ ...m, image: m.media_type === "VIDEO" ? m.thumbnail_url : m.media_url })) };
+  return {
+    username: me.username,
+    media: data.map((m) => ({ ...m, images: [m.media_type === "VIDEO" ? m.thumbnail_url : m.media_url].filter((u): u is string => !!u) })),
+  };
+}
+
+/** Importe la première adresse qui répond (copie Behold, sinon original Instagram). */
+async function importFirst(fileService: Awaited<ReturnType<typeof files>>, urls: string[], meta: Record<string, unknown>): Promise<string> {
+  let last: unknown;
+  for (const url of urls) {
+    try {
+      return await fileService.importOne(url, meta);
+    } catch (err) {
+      last = err;
+    }
+  }
+  throw last;
 }
 
 export async function syncInstagram(ctx: Ctx) {
@@ -153,7 +176,7 @@ export async function syncInstagram(ctx: Ctx) {
   if (!auth.feed_url && !(instagramConfigured() && auth.token)) return; // pas (encore) connecté : rien à faire
   try {
     const { username, media } = await fetchMedia(ctx, auth);
-    const latest = media.filter((m): m is typeof m & { image: string } => !!m.image).slice(0, KEEP);
+    const latest = media.filter((m) => m.images.length).slice(0, KEEP);
 
     const posts = await items(ctx, "instagram_posts");
     const fileService = await files(ctx);
@@ -171,7 +194,7 @@ export async function syncInstagram(ctx: Ctx) {
         continue;
       }
       const day = new Date(m.timestamp).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-      const image = await fileService.importOne(m.image, { title: `Instagram du ${day}`, folder: folder?.id ?? null });
+      const image = await importFirst(fileService, m.images, { title: `Instagram du ${day}`, folder: folder?.id ?? null });
       if (known) await posts.updateOne(known.id, { ...fields, image });
       else await posts.createOne({ ...fields, external_id: m.id, image, visible: true });
       added++;
