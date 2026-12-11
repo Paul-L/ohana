@@ -341,15 +341,18 @@ const h2 = "title-xl";
           // Deux photos côte à côte (la 2e décalée vers le bas), recadrées par Directus en portrait 1:2 ; masquées sur mobile
           <div class:list={["reveal hidden min-h-[420px] gap-4 md:grid", bookingImages.length > 1 && "grid-cols-2"]} {...edit(["booking_image", "booking_image_2"], "drawer")}>
             {bookingImages.map((id, i) => (
-              <img
-                src={assetUrl(id, { width: 600, height: bookingImages.length > 1 ? 1200 : 750 })}
-                srcset={srcset(id, [300, 600, 900, 1200], bookingImages.length > 1 ? 1 / 2 : 4 / 5)}
-                sizes={bookingImages.length > 1 ? "300px" : "600px"}
-                alt={alt(id)}
-                loading="lazy"
-                decoding="async"
-                class:list={["w-full rounded-2xl object-cover", i === 1 ? "mt-12 h-[calc(100%-3rem)]" : "h-full"]}
-              />
+              // Cadre à la hauteur de la colonne de texte : la photo le remplit sans l'agrandir
+              <div class:list={["relative overflow-hidden rounded-2xl", i === 1 && "mt-12"]}>
+                <img
+                  src={assetUrl(id, { width: 600, height: bookingImages.length > 1 ? 1200 : 750 })}
+                  srcset={srcset(id, [300, 600, 900, 1200], bookingImages.length > 1 ? 1 / 2 : 4 / 5)}
+                  sizes={bookingImages.length > 1 ? "300px" : "600px"}
+                  alt={alt(id)}
+                  loading="lazy"
+                  decoding="async"
+                  class="absolute inset-0 size-full object-cover"
+                />
+              </div>
             ))}
           </div>
         )
