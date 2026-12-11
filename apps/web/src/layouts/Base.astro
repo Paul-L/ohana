@@ -5,6 +5,7 @@ import VisualEditing from "@/components/VisualEditing.astro";
 import Logo from "@/components/Logo.astro";
 import Emblem from "@/components/Emblem.astro";
 import Icon from "@/components/Icon.astro";
+import BookingDialog from "@/components/BookingDialog.astro";
 import { editable } from "@/lib/visual-editing";
 import { assetUrl } from "@/lib/directus";
 import { telHref, lines, postalAddress } from "@/lib/format";
@@ -13,11 +14,13 @@ interface Props {
   title?: string;
   description?: string | null;
   image?: string | null;
+  /** La page contient déjà la barre de réservation Elloha (accueil) : la fenêtre « Réserver » la reprend */
+  inlineBooking?: boolean;
 }
 
 const { settings, visualEditing } = Astro.locals;
 const siteName = settings?.site_name ?? "Ohana Lodge";
-const { title, description = settings?.seo_description, image = settings?.hero_image } = Astro.props;
+const { title, description = settings?.seo_description, image = settings?.hero_image, inlineBooking = false } = Astro.props;
 const fullTitle = title ? `${title} · ${siteName}` : siteName;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = assetUrl(image, { width: 1200, height: 630, format: "webp" });
@@ -150,6 +153,8 @@ const nav = [
         Réserver
       </a>
     </div>
+
+    <BookingDialog inline={inlineBooking} />
 
     {visualEditing && <VisualEditing />}
 

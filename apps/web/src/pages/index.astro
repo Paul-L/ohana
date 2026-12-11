@@ -125,7 +125,7 @@ const tierStyles = ["bg-white text-ink", "bg-clay text-white", "bg-night text-wh
 const h2 = "title-xl";
 ---
 
-<Base description={lodge?.seo_description}>
+<Base description={lodge?.seo_description} inlineBooking>
   {faqLd && <script slot="head" type="application/ld+json" set:html={JSON.stringify(faqLd)} />}
 
   <!-- HERO -->
@@ -239,11 +239,13 @@ const h2 = "title-xl";
 
   <!-- CHAMBRES -->
   <section id="chambres" class="mx-auto mt-12 max-w-[1240px] md:mt-30 md:px-6">
-    <div class="mb-4 px-4 md:mb-10 md:px-0">
-      <p class="eyebrow mb-2" {...edit("rooms_eyebrow")}>{home?.rooms_eyebrow}</p>
-      <h2 class={h2} {...edit("rooms_title")}><Lines text={home?.rooms_title} /></h2>
-      {/* Texte d'introduction sous le titre, décalé vers la droite sur ordinateur */}
-      {home?.rooms_intro && <p class="mt-3 max-w-[460px] whitespace-pre-line text-muted md:mt-5 md:ml-[33%]" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
+    <div class="mb-4 grid gap-3 px-4 md:mb-10 md:grid-cols-2 md:gap-x-6 md:gap-y-5 md:px-0">
+      <div class="md:col-span-2">
+        <p class="eyebrow mb-2" {...edit("rooms_eyebrow")}>{home?.rooms_eyebrow}</p>
+        <h2 class={h2} {...edit("rooms_title")}><Lines text={home?.rooms_title} /></h2>
+      </div>
+      {/* Texte d'introduction sous le titre, dans la colonne de droite (alignée sur la 2e carte) */}
+      {home?.rooms_intro && <p class="max-w-[520px] whitespace-pre-line text-muted md:col-start-2" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
     </div>
     <div class="grid gap-8 px-4 sm:grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] md:gap-6 md:px-0">
       {rooms.map((room) => <RoomCard room={room} alt={alt(room.cover)} fallbackPrice={fallbackPrice} fallbackSingle={fallbackSingle} />)}
@@ -338,15 +340,14 @@ const h2 = "title-xl";
     <div class="mx-auto grid max-w-[1240px] items-stretch gap-10 px-4 md:grid-cols-2 md:gap-16 md:px-6">
       {
         bookingImages.length > 0 && (
-          // Deux photos côte à côte (la 2e décalée vers le bas), recadrées par Directus en portrait 1:2 ; masquées sur mobile
-          <div class:list={["reveal hidden min-h-[420px] gap-4 md:grid", bookingImages.length > 1 && "grid-cols-2"]} {...edit(["booking_image", "booking_image_2"], "drawer")}>
-            {bookingImages.map((id, i) => (
-              // Cadre à la hauteur de la colonne de texte : la photo le remplit sans l'agrandir
-              <div class:list={["relative overflow-hidden rounded-2xl", i === 1 && "mt-12"]}>
+          // Photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte (recadrées par Directus) ; masquées sur mobile
+          <div class="reveal hidden min-h-[420px] gap-4 md:grid md:auto-rows-fr" {...edit(["booking_image", "booking_image_2"], "drawer")}>
+            {bookingImages.map((id) => (
+              <div class="relative overflow-hidden rounded-2xl">
                 <img
-                  src={assetUrl(id, { width: 600, height: bookingImages.length > 1 ? 1200 : 750 })}
-                  srcset={srcset(id, [300, 600, 900, 1200], bookingImages.length > 1 ? 1 / 2 : 4 / 5)}
-                  sizes={bookingImages.length > 1 ? "300px" : "600px"}
+                  src={assetUrl(id, { width: 800, height: bookingImages.length > 1 ? 600 : 1000 })}
+                  srcset={srcset(id, [400, 800, 1200], bookingImages.length > 1 ? 4 / 3 : 4 / 5)}
+                  sizes="(min-width: 1240px) 590px, 50vw"
                   alt={alt(id)}
                   loading="lazy"
                   decoding="async"

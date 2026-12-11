@@ -1,0 +1,142 @@
+---
+// Fenêtre « Réserver » : ouverte par tous les liens vers /#reserver (boutons Réserver, Voir les disponibilités).
+// Fond flouté, photo signature (photo d'accueil) et formulaire de recherche Elloha.
+//
+// Le widget Elloha ne peut exister qu'une fois par page :
+// - sur l'accueil (inline), la barre de réservation est déplacée dans la fenêtre à l'ouverture, puis remise en place ;
+// - ailleurs, le widget est rendu ici et se charge à la première ouverture.
+// Pas de <dialog> natif : le calendrier Elloha s'ajoute à la fin de <body> et passerait sous la « top layer ».
+import EllohaWidget from "@/components/EllohaWidget.astro";
+import Icon from "@/components/Icon.astro";
+import { assetUrl, srcset } from "@/lib/directus";
+
+interface Props {
+  /** La page contient déjà la barre Elloha (accueil) */
+  inline?: boolean;
+}
+
+const { inline = false } = Astro.props;
+const { settings } = Astro.locals;
+const photo = settings?.hero_image;
+---
+
+<div id="booking-dialog" class="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-dialog-title" hidden>
+  <div class="booking-dialog__backdrop" data-close></div>
+  <div class="booking-dialog__card">
+    {
+      photo && (
+        <picture class="booking-dialog__photo">
+          <source media="(min-width: 768px)" srcset={srcset(photo, [400, 800, 1200], 4 / 5)} sizes="400px" />
+          <img src={assetUrl(photo, { width: 800, height: 300 })} srcset={srcset(photo, [400, 800, 1200], 8 / 3)} sizes="100vw" alt="" loading="lazy" decoding="async" />
+        </picture>
+      )
+    }
+    <div class="booking-dialog__body">
+      <button type="button" class="booking-dialog__close" data-close aria-label="Fermer">
+        <Icon name="close" size={20} />
+      </button>
+      <p class="eyebrow mb-2">Réserver en direct</p>
+      <h2 id="booking-dialog-title" class="font-display text-[28px] leading-[1.1] font-light tracking-[-0.015em] md:text-[34px]">
+        Vos dates au {settings?.site_name ?? "Ohana Lodge"}.
+      </h2>
+      <p class="mt-2 text-[15px] text-body">Choisissez votre arrivée : les chambres libres et leurs prix s'affichent à l'étape suivante.</p>
+      <div class="mt-6" data-booking-slot>
+        {!inline && <EllohaWidget phone={settings?.phone} email={settings?.contact_email} />}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const dialog = document.getElementById("booking-dialog");
+  const slot = dialog?.querySelector<HTMLElement>("[data-booking-slot]");
+
+  if (dialog && slot) {
+    let opener: HTMLElement | null = null;
+    // Accueil : la barre Elloha de la page vient dans la fenêtre, un repère garde sa place
+    let marker: Comment | null = null;
+    const inlineWidget = () => (slot.querySelector(".elloha") ? null : document.querySelector<HTMLElement>(".elloha"));
+    const outside = () => [...document.body.children].filter((el) => el !== dialog && !el.matches("script, style, template, .pika-cnstell-single"));
+
+    const open = (from?: HTMLElement | null) => {
+      opener = from ?? (document.activeElement as HTMLElement | null);
+      const widget = inlineWidget();
+      if (widget) {
+        marker = document.createComment("barre de réservation");
+        widget.before(marker);
+        slot.append(widget);
+      }
+      dialog.hidden = false;
+      document.documentElement.classList.add("booking-open");
+      outside().forEach((el) => el.setAttribute("inert", ""));
+      requestAnimationFrame(() => dialog.classList.add("is-open"));
+      dialog.querySelector<HTMLElement>(".booking-dialog__close")?.focus();
+    };
+
+    const close = () => {
+      dialog.classList.remove("is-open");
+      dialog.hidden = true;
+      document.documentElement.classList.remove("booking-open");
+      outside().forEach((el) => el.removeAttribute("inert"));
+      if (marker) {
+        const widget = slot.querySelector(".elloha");
+        if (widget) marker.replaceWith(widget);
+        marker = null;
+      }
+      // Calendrier Elloha resté ouvert
+      document.querySelectorAll(".pika-cnstell-single:not(.is-hidden)").forEach((c) => c.classList.add("is-hidden"));
+      opener?.focus();
+    };
+
+    // Tous les liens « Réserver » : la page /#reserver reste le repli sans JavaScript
+    document.addEventListener("click", (e) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href="/#reserver"], a[href="#reserver"]');
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      open(link);
+    });
+    dialog.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("[data-close]")) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      // Échap ferme d'abord le menu « Voyageurs » d'Elloha s'il est ouvert
+      if (e.key === "Escape" && !dialog.hidden && !dialog.querySelector(".co-widget-occupancy[data-open]")) close();
+    });
+    // Arrivée depuis une autre page (ou /reserver) : la fenêtre s'ouvre directement
+    if (location.hash === "#reserver") {
+      history.replaceState(null, "", location.pathname + location.search);
+      open();
+    }
+  }
+</script>
+
+<style is:global>
+  @reference "../styles/global.css";
+
+  .booking-dialog { @apply fixed inset-0 z-50 flex items-end justify-center p-0 md:items-center md:p-6; }
+  .booking-dialog[hidden] { display: none; }
+  .booking-dialog__backdrop {
+    @apply absolute inset-0 opacity-0 backdrop-blur-md transition-opacity duration-300;
+    background: rgb(17 17 17 / 0.35);
+  }
+  .booking-dialog__card {
+    @apply relative grid max-h-[92dvh] w-full translate-y-6 overflow-y-auto rounded-t-3xl bg-paper opacity-0 transition duration-300 md:max-w-[920px] md:grid-cols-[5fr_7fr] md:overflow-visible md:rounded-3xl;
+    box-shadow: 0 30px 80px rgb(17 17 17 / 0.35);
+  }
+  .booking-dialog.is-open .booking-dialog__backdrop { @apply opacity-100; }
+  .booking-dialog.is-open .booking-dialog__card { @apply translate-y-0 opacity-100; }
+  @media (prefers-reduced-motion: reduce) {
+    .booking-dialog__backdrop,
+    .booking-dialog__card { transition: none; }
+  }
+  .booking-dialog__photo { @apply block h-36 overflow-hidden rounded-t-3xl md:h-auto md:rounded-l-3xl md:rounded-tr-none; }
+  .booking-dialog__photo img { @apply size-full object-cover; }
+  .booking-dialog__body { @apply relative p-6 pb-[max(24px,env(safe-area-inset-bottom))] md:p-10; }
+  .booking-dialog__close {
+    @apply absolute top-4 right-4 flex size-11 cursor-pointer items-center justify-center rounded-full bg-white text-ink hover:bg-sand;
+  }
+  .booking-dialog .eyebrow { @apply pr-12; }
+  html.booking-open { overflow: hidden; }
+  /* Calendrier Elloha (ajouté à la fin de <body>) au-dessus de la fenêtre */
+  html.booking-open .pika-cnstell-single { z-index: 60; }
+</style>
