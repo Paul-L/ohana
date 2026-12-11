@@ -435,7 +435,7 @@ async function schema() {
     ],
   );
 
-  // --- Photos Instagram importées chaque semaine (extension ohana-connexions) ---
+  // --- Photos Instagram importées chaque nuit (extension ohana-connexions) ---
   await ensureCollection(
     "instagram_posts",
     {
@@ -443,7 +443,7 @@ async function schema() {
       display_template: "{{posted_at}}",
       sort_field: null,
       translations: [{ language: "fr-FR", translation: "Photos Instagram" }],
-      note: "Importées automatiquement chaque semaine depuis Instagram : les plus récentes remplacent la galerie de l'accueil. Décochez « Afficher » pour retirer une photo du site.",
+      note: "Importées automatiquement chaque nuit depuis Instagram (12 plus récentes conservées) : les plus récentes remplacent la galerie de l'accueil. Décochez « Afficher » pour retirer une photo du site.",
     },
     [
       f.id(),

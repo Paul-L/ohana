@@ -7,7 +7,7 @@
     <div class="page">
       <p class="intro">
         Reliez les comptes du lodge pour que le site affiche automatiquement les avis Google (chaque nuit) et les dernières
-        photos Instagram (chaque lundi). Connectez-vous avec le compte qui gère la fiche Google ou le compte Instagram.
+        photos Instagram (chaque nuit). Connectez-vous avec le compte qui gère la fiche Google ou le compte Instagram.
         Les notes Booking et Tripadvisor se mettent à jour seules.
       </p>
 

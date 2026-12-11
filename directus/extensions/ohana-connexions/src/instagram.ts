@@ -1,7 +1,7 @@
-// Instagram : synchro hebdomadaire des photos du compte du lodge (compte professionnel). Deux sources possibles :
+// Instagram : synchro quotidienne des photos du compte du lodge (compte professionnel). Deux sources possibles :
 // - flux JSON Behold (behold.so, recommandé : aucune app Meta à créer, l'adresse du flux est collée dans le module) ;
 // - API Instagram avec connexion OAuth (si une app Meta est configurée : INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET).
-// Les images sont copiées dans la médiathèque (les liens Instagram expirent) ; roulement sur les KEEP plus récentes,
+// Les images sont copiées dans la médiathèque (les liens Instagram expirent) ; cumul des synchros, roulement sur les KEEP plus récentes,
 // les plus anciennes sont retirées avec leur image. Jeton longue durée (60 jours) renouvelé à chaque passage.
 import { type Ctx, env, callbackUrl, readAuth, writeAuth, recordSync, items, files, json, errorMessage } from "./shared";
 
@@ -180,7 +180,10 @@ export async function syncInstagram(ctx: Ctx) {
 
     const posts = await items(ctx, "instagram_posts");
     const fileService = await files(ctx);
-    const existing: { id: number; external_id: string; image: string | null }[] = await posts.readByQuery({ fields: ["id", "external_id", "image"], limit: -1 });
+    const existing: { id: number; external_id: string; image: string | null; posted_at: string | null }[] = await posts.readByQuery({
+      fields: ["id", "external_id", "image", "posted_at"],
+      limit: -1,
+    });
     const byExternalId = new Map(existing.map((p) => [p.external_id, p]));
     const [folder] = await (await items(ctx, "directus_folders")).readByQuery({ filter: { name: { _eq: FOLDER } }, fields: ["id"], limit: 1 });
     const now = new Date().toISOString();
@@ -200,9 +203,16 @@ export async function syncInstagram(ctx: Ctx) {
       added++;
     }
 
-    // Roulement : publications sorties des KEEP plus récentes (ou supprimées sur Instagram) → retirées avec leur image
-    const keep = new Set(latest.map((m) => m.id));
-    const stale = existing.filter((p) => !keep.has(p.external_id));
+    // Cumul : le flux (Behold gratuit : 6 publications) ne couvre que les plus récentes ; les plus anciennes déjà
+    // importées restent, jusqu'à KEEP au total. Retirées avec leur image : les publications au-delà des KEEP plus
+    // récentes, et celles supprimées sur Instagram (absentes du flux alors qu'elles sont dans sa période)
+    const inFeed = new Set(latest.map((m) => m.id));
+    const feedFrom = latest.length ? Math.min(...latest.map((m) => Date.parse(m.timestamp))) : Infinity;
+    const removed = existing.filter((p) => !inFeed.has(p.external_id) && p.posted_at && Date.parse(p.posted_at) >= feedFrom);
+    const older = existing
+      .filter((p) => !inFeed.has(p.external_id) && !removed.includes(p))
+      .sort((a, b) => Date.parse(b.posted_at ?? "") - Date.parse(a.posted_at ?? ""));
+    const stale = [...removed, ...older.slice(Math.max(0, KEEP - latest.length))];
     if (stale.length) {
       await posts.deleteMany(stale.map((p) => p.id));
       const ids = stale.map((p) => p.image).filter((id): id is string => !!id);
@@ -215,7 +225,7 @@ export async function syncInstagram(ctx: Ctx) {
     if (username && !current?.instagram_url) await settings.upsertSingleton({ instagram_url: `https://www.instagram.com/${username}/` });
     if (username && username !== auth.username) await writeAuth(ctx, "instagram", { username });
 
-    await recordSync(ctx, "instagram", true, `${added} photo(s) ajoutée(s), ${stale.length} retirée(s), ${latest.length} en place`);
+    await recordSync(ctx, "instagram", true, `${added} photo(s) ajoutée(s), ${stale.length} retirée(s), ${latest.length + Math.min(older.length, Math.max(0, KEEP - latest.length))} en place`);
   } catch (err) {
     await recordSync(ctx, "instagram", false, errorMessage(err));
   }

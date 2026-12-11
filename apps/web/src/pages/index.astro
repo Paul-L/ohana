@@ -26,7 +26,7 @@ const [home, [lodge], rooms, seasons, faq, instagram, placeRating] = await Promi
   ),
   directus.request(readItems("seasons", { filter: published, sort: ["sort"] })),
   directus.request(readItems("faq", { filter: published, sort: ["sort"] })),
-  // Photos Instagram (synchro hebdomadaire) : les 9 plus récentes (ou 5) remplacent la galerie saisie à la main
+  // Photos Instagram (synchro quotidienne) : les 9 plus récentes (ou 5) remplacent la galerie saisie à la main
   directus
     .request(
       readItems("instagram_posts", {

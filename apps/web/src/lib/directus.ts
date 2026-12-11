@@ -162,7 +162,7 @@ export interface Review {
   synced_at: "datetime";
 }
 
-/** Photos Instagram importées chaque semaine (extension ohana-connexions) : remplacent la galerie de l'accueil. */
+/** Photos Instagram importées chaque nuit (extension ohana-connexions) : remplacent la galerie de l'accueil. */
 export interface InstagramPost {
   id: number;
   visible: boolean;
