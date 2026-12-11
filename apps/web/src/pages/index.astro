@@ -239,13 +239,13 @@ const h2 = "title-xl";
 
   <!-- CHAMBRES -->
   <section id="chambres" class="mx-auto mt-12 max-w-[1240px] md:mt-30 md:px-6">
-    <div class="mb-4 grid gap-3 px-4 md:mb-10 md:grid-cols-2 md:gap-x-6 md:gap-y-5 md:px-0">
-      <div class="md:col-span-2">
+    <div class="mb-4 px-4 md:mb-10 md:px-0">
+      <div>
         <p class="eyebrow mb-2" {...edit("rooms_eyebrow")}>{home?.rooms_eyebrow}</p>
         <h2 class={h2} {...edit("rooms_title")}><Lines text={home?.rooms_title} /></h2>
       </div>
-      {/* Texte d'introduction sous le titre, dans la colonne de droite (alignée sur la 2e carte) */}
-      {home?.rooms_intro && <p class="max-w-[520px] whitespace-pre-line text-muted md:col-start-2" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
+      {/* Texte d'introduction juste sous le titre, en léger retrait */}
+      {home?.rooms_intro && <p class="mt-3 max-w-[620px] whitespace-pre-line text-muted md:mt-5 md:ml-16" {...edit("rooms_intro")}>{home.rooms_intro}</p>}
     </div>
     <div class="grid gap-8 px-4 sm:grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] md:gap-6 md:px-0">
       {rooms.map((room) => <RoomCard room={room} alt={alt(room.cover)} fallbackPrice={fallbackPrice} fallbackSingle={fallbackSingle} />)}
