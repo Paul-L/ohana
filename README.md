@@ -44,7 +44,7 @@ docker-compose.prod.yml   Prod Coolify (Postgres + Directus + web)
 | `rooms` (+ `rooms_files`) | Chambres, photo principale, galerie |
 | `home`, `seasons`, `faq` | Textes de l'accueil, tarifs, questions fréquentes |
 | `reviews` | Avis Google, importés chaque nuit (écran masqué du menu ; plus affichés sur l'accueil, qui ne montre que les notes) |
-| `instagram_posts` | Dernières photos Instagram (12), importées chaque nuit : remplacent la galerie de l'accueil |
+| `instagram_posts` | Dernières photos Instagram (12), importées toutes les 6 h : remplacent la galerie de l'accueil |
 
 Rôles : **Propriétaire** (contenu, pas de réglages techniques), **Site web** (token statique du serveur Astro).
 
@@ -104,7 +104,7 @@ Les disponibilités, prix et couleurs du moteur lui-même se règlent dans le ba
 ## Photos Instagram
 
 Les 12 dernières publications du compte (photos, 1re image des carrousels, couverture des vidéos) sont importées
-chaque nuit dans la médiathèque Directus (dossier « Instagram ») et cumulées (le flux Behold gratuit ne donne que les 6 dernières) ; au-delà de 12, les plus anciennes sont retirées avec leur image.
+toutes les 6 h dans la médiathèque Directus (dossier « Instagram ») et cumulées (le flux Behold gratuit ne donne que les 6 dernières) ; au-delà de 12, les plus anciennes sont retirées avec leur image.
 La galerie « Le lieu en images » de l'accueil affiche les 9 plus récentes (5 tant qu'il y en a moins de 9), chacune liée à sa publication. Moins de
 5 photos → la galerie saisie à la main (Accueil › Galerie) reprend sa place. L'écran « Photos Instagram » est masqué du
 menu (tout est automatique) ; texte alternatif : description de l'image dans la médiathèque.
@@ -117,7 +117,7 @@ Module **Connexions** du back-office (extension `directus/extensions/ohana-conne
 Behold (ou, option, « Connecter via Instagram » si une app Meta est configurée). Le module affiche
 l'état et la dernière synchro, avec « Synchroniser maintenant », « Reconnecter » et « Déconnecter ».
 Les synchros tournent dans Directus (heure UTC) : avis Google chaque nuit à 3 h, notes Booking/Tripadvisor chaque jour à 4 h 30,
-photos Instagram chaque nuit à 4 h.
+photos Instagram toutes les 6 h (Behold gratuit : flux rafraîchi une fois par 24 h, une photo peut donc mettre jusqu'à 30 h à arriver).
 Les accès sont gardés dans les collections masquées `google_auth` / `instagram_auth`, sans aucune permission :
 seule l'extension les lit (ni le site ni la propriétaire).
 

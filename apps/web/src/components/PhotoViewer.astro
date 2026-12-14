@@ -1,7 +1,9 @@
 ---
 // Visionneuse plein écran : les liens [data-viewer="<name>"][data-index] de la page l'ouvrent sur la photo cliquée.
 // Sans JS, ces liens ouvrent simplement la photo en grand. Photos défilantes (glisser sur mobile, flèches et
-// clavier sur ordinateur), chargées seulement à l'ouverture (loading="lazy" dans un <dialog> fermé).
+// clavier sur ordinateur). Grandes photos chargées par le script (pas de loading="lazy" : dans un <dialog> qui
+// s'ouvre, le chargement différé partait trop tard et laissait un écran noir) : dès le survol d'une vignette, puis
+// toutes à l'ouverture, la photo cliquée en premier ; un indicateur tourne tant qu'une photo n'est pas arrivée.
 import Icon from "@/components/Icon.astro";
 import { assetUrl, srcset } from "@/lib/directus";
 
@@ -19,14 +21,7 @@ const { name, photos } = Astro.props;
       <div class="photo-viewer__track" data-track>
         {photos.map(({ id, alt }) => (
           <figure class="photo-viewer__slide">
-            <img
-              src={assetUrl(id, { width: 1600 })}
-              srcset={srcset(id, [800, 1200, 1600, 2400])}
-              sizes="100vw"
-              alt={alt}
-              loading="lazy"
-              decoding="async"
-            />
+            <img data-src={assetUrl(id, { width: 1600 })} data-srcset={srcset(id, [800, 1200, 1600, 2400])} sizes="100vw" alt={alt} decoding="async" />
           </figure>
         ))}
       </div>
@@ -52,22 +47,38 @@ const { name, photos } = Astro.props;
   for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[data-viewer-for]")) {
     const track = dialog.querySelector<HTMLElement>("[data-track]")!;
     const count = dialog.querySelector<HTMLElement>("[data-count]")!;
-    const total = track.children.length;
+    const images = [...track.querySelectorAll<HTMLImageElement>("img")];
+    const total = images.length;
     const current = () => Math.round(track.scrollLeft / track.clientWidth);
+    const updateCount = () => (count.textContent = `${current() + 1} / ${total}`);
     const show = (i: number, smooth = true) => {
       const index = (i + total) % total;
       track.scrollTo({ left: index * track.clientWidth, behavior: smooth ? "smooth" : "instant" });
       count.textContent = `${index + 1} / ${total}`;
     };
+    // Chargement d'une grande photo (une seule fois) ; la diapositive garde son indicateur jusqu'à l'arrivée
+    const load = (i: number) => {
+      const img = images[i];
+      if (!img || img.srcset) return;
+      img.addEventListener("load", () => img.parentElement?.classList.add("is-loaded"), { once: true });
+      img.addEventListener("error", () => img.parentElement?.classList.add("is-loaded"), { once: true });
+      img.srcset = img.dataset.srcset ?? "";
+      img.src = img.dataset.src ?? "";
+    };
 
-    document.querySelectorAll<HTMLAnchorElement>(`a[data-viewer="${dialog.dataset.viewerFor}"]`).forEach((link) =>
+    document.querySelectorAll<HTMLAnchorElement>(`a[data-viewer="${dialog.dataset.viewerFor}"]`).forEach((link) => {
+      const index = Number(link.dataset.index ?? 0);
+      // Survol, focus ou toucher : la photo commence à charger avant le clic
+      for (const type of ["pointerenter", "focus", "touchstart"]) link.addEventListener(type, () => load(index), { once: true, passive: true });
       link.addEventListener("click", (e) => {
         e.preventDefault();
+        load(index);
+        images.forEach((_, i) => load(i));
         dialog.showModal();
         document.documentElement.classList.add("viewer-open");
-        show(Number(link.dataset.index ?? 0), false);
-      }),
-    );
+        show(index, false);
+      });
+    });
 
     dialog.addEventListener("close", () => document.documentElement.classList.remove("viewer-open"));
     dialog.querySelector("[data-close]")?.addEventListener("click", () => dialog.close());
@@ -76,12 +87,18 @@ const { name, photos } = Astro.props;
     track.addEventListener("click", (e) => {
       if (!(e.target instanceof HTMLImageElement)) dialog.close();
     });
+    // Flèches : sans preventDefault, le défilement natif du navigateur annule le nôtre (ex. 1re → dernière photo)
     dialog.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight") show(current() + 1);
-      if (e.key === "ArrowLeft") show(current() - 1);
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      show(current() + (e.key === "ArrowRight" ? 1 : -1));
     });
-    // Glisser sur mobile : le compteur suit la photo affichée
-    track.addEventListener("scrollend", () => (count.textContent = `${current() + 1} / ${total}`));
+    // Glisser sur mobile : le compteur suit la photo affichée (pas de « scrollend » : absent des anciens Safari)
+    let settle = 0;
+    track.addEventListener("scroll", () => {
+      clearTimeout(settle);
+      settle = window.setTimeout(updateCount, 120);
+    }, { passive: true });
   }
 </script>
 
@@ -117,11 +134,40 @@ const { name, photos } = Astro.props;
     padding: 56px 12px;
     scroll-snap-align: center;
   }
+  .photo-viewer__slide {
+    position: relative;
+  }
   .photo-viewer__slide img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
     border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .photo-viewer__slide.is-loaded img {
+    opacity: 1;
+  }
+  /* Indicateur de chargement, masqué dès que la photo est arrivée */
+  .photo-viewer__slide::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    border: 2px solid rgb(255 255 255 / 0.25);
+    border-top-color: white;
+    border-radius: 999px;
+    animation: photo-viewer-spin 0.8s linear infinite;
+  }
+  .photo-viewer__slide.is-loaded::after {
+    display: none;
+  }
+  @keyframes photo-viewer-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .photo-viewer__count {
     position: absolute;

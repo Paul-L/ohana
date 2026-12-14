@@ -1,4 +1,4 @@
-// Instagram : synchro quotidienne des photos du compte du lodge (compte professionnel). Deux sources possibles :
+// Instagram : synchro toutes les 6 h des photos du compte du lodge (compte professionnel). Deux sources possibles :
 // - flux JSON Behold (behold.so, recommandé : aucune app Meta à créer, l'adresse du flux est collée dans le module) ;
 // - API Instagram avec connexion OAuth (si une app Meta est configurée : INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET).
 // Les images sont copiées dans la médiathèque (les liens Instagram expirent) ; cumul des synchros, roulement sur les KEEP plus récentes,
