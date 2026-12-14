@@ -10,6 +10,7 @@ import { editable } from "@/lib/visual-editing";
 import { formatPeriods, seasonConditions, eur } from "@/lib/pricing";
 import { telHref, lines, scoreValue, stripTags, frScore } from "@/lib/format";
 import { googlePlaceRating } from "@/lib/google-places";
+import PhotoViewer from "@/components/PhotoViewer.astro";
 import { HERO_OVERLAY, cssGradient, cssCornerGradient } from "@/lib/hero-overlay";
 
 const { settings, visualEditing: ve } = Astro.locals;
@@ -426,8 +427,10 @@ const h2 = "title-xl";
           <div class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3" {...edit("lodge_images", "drawer")}>
             {lodgeImages.map((id, i) =>
               i === 0 ? (
-                // 1re photo : en grand (4/3 sur mobile, haute colonne à gauche sur ordinateur), les suivantes en carrés 2 × 2
-                <picture class="col-span-2 md:col-span-1 md:row-span-2">
+                // 1re photo : en grand (4/3 sur mobile, haute colonne à gauche sur ordinateur), les suivantes en carrés 2 × 2 ;
+                // un clic ouvre la visionneuse (PhotoViewer)
+                <a href={assetUrl(id, { width: 2400 })} data-viewer="lodge" data-index={i} aria-label={`Agrandir la photo ${i + 1}`} class="col-span-2 block cursor-zoom-in md:col-span-1 md:row-span-2">
+                <picture class="block md:h-full">
                   <source media="(min-width: 768px)" srcset={srcset(id, [240, 480, 720], 1 / 2)} sizes="240px" />
                   <img
                     src={assetUrl(id, { width: 900, height: 675 })}
@@ -439,7 +442,9 @@ const h2 = "title-xl";
                     class="reveal aspect-[4/3] w-full rounded-xl object-cover md:aspect-auto md:h-full"
                   />
                 </picture>
+                </a>
               ) : (
+                <a href={assetUrl(id, { width: 2400 })} data-viewer="lodge" data-index={i} aria-label={`Agrandir la photo ${i + 1}`} class="block cursor-zoom-in">
                 <img
                   src={assetUrl(id, { width: 600, height: 600 })}
                   srcset={srcset(id, [240, 480, 720, 900], 1)}
@@ -449,6 +454,7 @@ const h2 = "title-xl";
                   decoding="async"
                   class="reveal aspect-square w-full rounded-xl object-cover"
                 />
+                </a>
               ),
             )}
           </div>
@@ -672,6 +678,7 @@ const h2 = "title-xl";
       )
     }
   </section>
+  <PhotoViewer name="lodge" photos={lodgeImages.map((id) => ({ id, alt: alt(id) }))} />
 </Base>
 
 <style>

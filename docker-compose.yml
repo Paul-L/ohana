@@ -51,7 +51,7 @@ services:
       CORS_ENABLED: "true"
       CORS_ORIGIN: ${SITE_URL}
       # Transformations d'images (miniatures, webp/avif) côté Directus
-      ASSETS_TRANSFORM_IMAGE_MAX_DIMENSION: "4000"
+      ASSETS_TRANSFORM_IMAGE_MAX_DIMENSION: "8192" # taille max de la photo d'origine (au-delà : non affichée) ; 8192 couvre les photos de téléphone 48 Mpx
       # Module « Connexions » (extension ohana-connexions) : applications OAuth Google et Instagram
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
