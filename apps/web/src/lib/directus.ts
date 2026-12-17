@@ -96,6 +96,7 @@ export interface Season {
   status: Status;
   sort: number | null;
   name: string;
+  year: number | null;
   highlight: boolean;
   periods: { from: string; to: string }[] | null; // "MM-DD"
   periods_note: string | null;

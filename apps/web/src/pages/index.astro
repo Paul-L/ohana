@@ -280,9 +280,10 @@ const h2 = "title-xl";
                   "flex flex-col gap-3 rounded-2xl p-4 md:gap-[18px] md:p-7",
                   dark ? "bg-ink text-paper" : "border border-line bg-white",
                 ]}
-                {...editable(ve, "seasons", s.id, ["name", "periods", "periods_note", "price_double", "price_single", "min_nights", "min_nights_weekend", "long_stay_nights", "long_stay_discount", "highlight"], "drawer")}
+                {...editable(ve, "seasons", s.id, ["name", "year", "periods", "periods_note", "price_double", "price_single", "min_nights", "min_nights_weekend", "long_stay_nights", "long_stay_discount", "highlight"], "drawer")}
               >
                 <div>
+                  {s.year != null && <p class:list={["mb-1 text-base font-semibold md:text-lg", dark ? "text-paper" : "text-ink"]}>{s.year}</p>}
                   <h3 class="font-display text-[19px] font-medium md:text-[22px]">{s.name}</h3>
                   <p class:list={["mt-1 text-sm md:mt-1.5 md:text-[15px]", dark ? "text-mist" : "text-muted"]}>
                     {periods.map((p, i) => (

@@ -349,6 +349,7 @@ async function schema() {
       f.status(),
       f.sort(),
       f.string("name", "Ex. Haute saison", { required: true, width: "half" }),
+      f.int("year", "Année des tarifs, affichée au-dessus du nom de la saison (ex. 2027) ; vide = pas d'année"),
       f.bool("highlight", "Mettre en avant (carte foncée)"),
       f.repeater("periods", "Périodes, au format MM-JJ (ex. 07-07 → 08-31)", "{{from}} → {{to}}", [
         input("from", "Du (MM-JJ)", "half", "string", "07-07"),
@@ -638,7 +639,7 @@ async function backOffice() {
   ]);
 
   await arrange("seasons", [
-    ["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["name", "Nom"], ["highlight", "Mise en avant"], ["periods", "Périodes"], ["periods_note", "Dates affichées (optionnel)"], ["price_double", "Prix 2 personnes"], ["price_single", "Prix 1 personne"], ["min_nights", "Séjour minimum"], ["min_nights_weekend", "Minimum le week-end"], ["long_stay_nights", "Long séjour dès (nuits)"], ["long_stay_discount", "Remise long séjour (%)"]]],
+    ["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["name", "Nom"], ["year", "Année"], ["highlight", "Mise en avant"], ["periods", "Périodes"], ["periods_note", "Dates affichées (optionnel)"], ["price_double", "Prix 2 personnes"], ["price_single", "Prix 1 personne"], ["min_nights", "Séjour minimum"], ["min_nights_weekend", "Minimum le week-end"], ["long_stay_nights", "Long séjour dès (nuits)"], ["long_stay_discount", "Remise long séjour (%)"]]],
   ]);
 
   await arrange("faq", [["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["question", "Question"], ["answer", "Réponse"]]]]);
