@@ -6,6 +6,7 @@
  * Usage : pnpm cms:bootstrap   (lit le .env de la racine)
  */
 import { readFile } from "node:fs/promises";
+import { additions, toField } from "../directus/extensions/ohana-connexions/src/model-additions.ts";
 
 const URL_ = process.env.DIRECTUS_PUBLIC_URL ?? "http://localhost:8055";
 const SITE_URL = process.env.SITE_URL ?? "http://localhost:4321";
@@ -349,7 +350,6 @@ async function schema() {
       f.status(),
       f.sort(),
       f.string("name", "Ex. Haute saison", { required: true, width: "half" }),
-      f.int("year", "Année des tarifs, affichée au-dessus du nom de la saison (ex. 2027) ; vide = pas d'année"),
       f.bool("highlight", "Mettre en avant (carte foncée)"),
       f.repeater("periods", "Périodes, au format MM-JJ (ex. 07-07 → 08-31)", "{{from}} → {{to}}", [
         input("from", "Du (MM-JJ)", "half", "string", "07-07"),
@@ -524,6 +524,8 @@ async function schema() {
     console.log("+ dossier de fichiers Instagram");
   }
 
+  // Champs ajoutés après la mise en ligne (aussi posés au démarrage de Directus par l'extension)
+  for (const a of additions) await ensureField(a.collection, toField(a));
 }
 
 // ---------------------------------------------------------------- Présentation du back-office

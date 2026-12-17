@@ -5,9 +5,17 @@ import type { Ctx } from "./shared";
 import { syncGoogle } from "./google";
 import { syncInstagram } from "./instagram";
 import { syncRatings } from "./ratings";
+import { updateModel, type ModelCtx } from "./model";
 
-export default ({ schedule }: { schedule: (cron: string, fn: () => unknown) => void }, context: unknown) => {
+interface Register {
+  schedule: (cron: string, fn: () => unknown) => void;
+  action: (event: string, fn: () => unknown) => void;
+}
+
+export default ({ schedule, action }: Register, context: unknown) => {
   const ctx = context as unknown as Ctx;
+  // Champs ajoutés au modèle depuis la dernière version : posés au démarrage
+  action("server.start", () => updateModel(context as ModelCtx));
   schedule("0 3 * * *", () => syncGoogle(ctx));
   schedule("15 */6 * * *", () => syncInstagram(ctx));
   schedule("30 4 * * *", () => syncRatings(ctx));

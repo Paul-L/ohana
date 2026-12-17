@@ -18,7 +18,7 @@ Priorités : performance, mobile-first, SEO/GEO, simplicité d'administration po
 ## Règles
 - Tout accès Directus passe par `src/lib/directus.ts`, côté serveur uniquement (le token ne doit jamais atteindre le client).
 - Toujours filtrer par `published` sur `pages` et `rooms` : Directus (licence gratuite) ne peut pas le faire côté permissions.
-- Modifier le schéma = mettre à jour **à la fois** `scripts/bootstrap-directus.ts` et les types de `src/lib/directus.ts`. Ajouts uniquement (le script ne supprime rien).
+- Modifier le schéma = mettre à jour **à la fois** `scripts/bootstrap-directus.ts` et les types de `src/lib/directus.ts`. Ajouts uniquement (le script ne supprime rien). Nouveau champ simple sur une collection existante : le déclarer dans `directus/extensions/ohana-connexions/src/model-additions.ts` (lu aussi par le bootstrap), puis `pnpm ext:build` et committer `dist/` : Directus l'ajoute seul au démarrage, donc au déploiement (`pnpm cms:model` pour contrôler). Ne pas lancer le bootstrap sur le site en ligne (il réécrit réglages et jeton du site).
 - Chaque élément éditable reçoit `{...editable(Astro.locals.visualEditing, collection, id, fields)}` ; rien de plus pour l'éditeur visuel.
 - Photos de la propriétaire : Directus refuse de transformer une photo de plus de `ASSETS_TRANSFORM_IMAGE_MAX_DIMENSION` px de côté (8192, docker-compose) : elle ne s'afficherait pas sur le site.
 - Images : `assetUrl(id, { width })` (transformations Directus, format auto) + `srcset`, `loading="lazy"` sauf l'image LCP (`fetchpriority="high"`). Photo en `object-cover` dans un cadre de format fixe : passer le format à `srcset(id, widths, ratio)` (recadrage Directus, sinon photo floue), `<picture>` si le format change entre mobile et ordinateur.

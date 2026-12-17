@@ -58,6 +58,7 @@ Rôles : **Propriétaire** (contenu, pas de réglages techniques), **Site web** 
 | `pnpm dev` / `build` / `check` | Site Astro |
 | `pnpm cms:up` / `cms:down` / `cms:logs` | Conteneurs Directus |
 | `pnpm cms:bootstrap` | (Re)applique schéma + permissions |
+| `pnpm cms:model` | Contrôle les champs de `model-additions.ts` (extension `ohana-connexions`), que Directus ajoute seul à chaque démarrage, donc à chaque déploiement. Simulation ; `--apply` pour ajouter sans redéployer. Sans effet sur les contenus, réglages et permissions. Site déjà en ligne : `DIRECTUS_PUBLIC_URL=https://admin.ohanalodge.com pnpm cms:model` |
 | `pnpm cms:snapshot` / `cms:apply` | Exporte / applique le schéma Directus (YAML versionné) |
 | `pnpm db:backup` | Dump Postgres dans `backups/` |
 | `pnpm ext:build` | Compile l'extension Directus `ohana-connexions` (committer `dist/`) |
