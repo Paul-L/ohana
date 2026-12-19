@@ -344,14 +344,18 @@ const h2 = "title-xl";
     <div class="mx-auto grid max-w-[1240px] items-stretch gap-10 px-4 md:grid-cols-2 md:gap-16 md:px-6">
       {
         bookingImages.length > 0 && (
-          // Photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte (recadrées par Directus) ; masquées sur mobile
-          <div class="reveal hidden min-h-[420px] gap-4 md:grid md:auto-rows-fr" {...edit(["booking_image", "booking_image_2"], "drawer")}>
+          // Ordinateur : photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte ; mobile : côte à côte sous
+          // les étapes (recadrées en 4/3 par Directus)
+          <div
+            class="reveal order-last grid grid-cols-2 gap-3 md:order-none md:min-h-[420px] md:grid-cols-1 md:auto-rows-fr md:gap-4"
+            {...edit(["booking_image", "booking_image_2"], "drawer")}
+          >
             {bookingImages.map((id) => (
-              <div class="relative overflow-hidden rounded-2xl">
+              <div class:list={["relative aspect-[4/3] overflow-hidden rounded-xl md:aspect-auto md:rounded-2xl", bookingImages.length === 1 && "col-span-2"]}>
                 <img
                   src={assetUrl(id, { width: 800, height: bookingImages.length > 1 ? 600 : 1000 })}
                   srcset={srcset(id, [400, 800, 1200], bookingImages.length > 1 ? 4 / 3 : 4 / 5)}
-                  sizes="(min-width: 1240px) 590px, 50vw"
+                  sizes={`(min-width: 1240px) 590px, (min-width: 768px) 50vw, ${bookingImages.length > 1 ? "50vw" : "100vw"}`}
                   alt={alt(id)}
                   loading="lazy"
                   decoding="async"

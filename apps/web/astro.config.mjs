@@ -13,8 +13,28 @@ export default defineConfig({
   output: "server",
   adapter: node({ mode: "standalone" }),
 
-  // Ancienne page de réservation, remplacée par le widget Elloha de l'accueil
-  redirects: { "/reserver": "/#reserver" },
+  // Redirections permanentes (301) : ancienne page de réservation, remplacée par le widget Elloha de l'accueil, et
+  // adresses de l'ancien site (WordPress, puis site .html avant 2017) relevées sur archive.org, pour garder leur
+  // référencement et ne pas laisser de liens morts dans Google
+  redirects: Object.fromEntries(
+    Object.entries({
+      "/reserver": "/#reserver",
+      "/accueil": "/",
+      "/nos-chambres": "/chambres",
+      "/hebergement.html": "/chambres",
+      "/tarifs": "/#tarifs",
+      "/offres.html": "/#tarifs",
+      "/esprit-lodge": "/#lodge",
+      "/esprit-lodge.html": "/#lodge",
+      "/conditions-generales.html": "/conditions-de-vente",
+      "/a-moliets.html": "/#acces",
+      "/bons-plans-a-moliets-et-maa": "/#acces",
+      "/actualites": "/",
+      "/partenaires.html": "/",
+      "/en": "/",
+      "/en/[...path]": "/",
+    }).map(([from, destination]) => [from, { status: 301, destination }]),
+  ),
 
   i18n: { defaultLocale: "fr", locales: ["fr"] },
   integrations: [sitemap()],
