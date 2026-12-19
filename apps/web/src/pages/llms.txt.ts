@@ -14,6 +14,14 @@ export const GET: APIRoute = async ({ locals, site }) => {
     directus.request(readItems("faq", { filter: published, sort: ["sort"] })).catch(() => []),
   ]);
 
+  // Directus indisponible (ex. pendant un redéploiement) : erreur temporaire plutôt qu'un résumé vide gardé en cache
+  if (!settings || !home) {
+    return new Response("Contenu momentanément indisponible.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "300", "Cache-Control": "no-store" },
+    });
+  }
+
   const url = (path: string) => new URL(path, site).toString();
   const name = settings?.site_name ?? "Ohana Lodge";
   const hhmm = (t: string | null | undefined) => t?.slice(0, 5).replace(":", " h ");
