@@ -8,7 +8,7 @@ import Icon from "@/components/Icon.astro";
 import BookingDialog from "@/components/BookingDialog.astro";
 import { editable } from "@/lib/visual-editing";
 import { assetUrl } from "@/lib/directus";
-import { telHref, lines, postalAddress } from "@/lib/format";
+import { telHref, lines, postalAddress, LODGE_ID } from "@/lib/format";
 
 interface Props {
   title?: string;
@@ -16,22 +16,27 @@ interface Props {
   image?: string | null;
   /** La page contient déjà la barre de réservation Elloha (accueil) : la fenêtre « Réserver » la reprend */
   inlineBooking?: boolean;
+  /** Compléments aux données structurées du lodge (accueil : profils, prix, chambres) */
+  lodgeLd?: Record<string, unknown>;
 }
 
 const { settings, visualEditing } = Astro.locals;
 const siteName = settings?.site_name ?? "Ohana Lodge";
-const { title, description = settings?.seo_description, image = settings?.hero_image, inlineBooking = false } = Astro.props;
+const { title, description = settings?.seo_description, image = settings?.hero_image, inlineBooking = false, lodgeLd } = Astro.props;
 const fullTitle = title ? `${title} · ${siteName}` : siteName;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = assetUrl(image, { width: 1200, height: 630, format: "webp" });
 const phone = settings?.phone;
 const hhmm = (t: string | null | undefined) => t?.slice(0, 5);
 
-// Données structurées : aident Google ET les moteurs IA (GEO) à comprendre l'activité
+// Données structurées : aident Google ET les moteurs IA (GEO) à comprendre l'activité. « @id » : les autres données
+// (chambres, FAQ) y renvoient ; les compléments de la page (lodgeLd) s'y ajoutent.
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "BedAndBreakfast",
+  "@id": LODGE_ID,
   name: siteName,
+  legalName: "SARL OHANA LODGE",
   description: settings?.seo_description ?? undefined,
   url: Astro.site?.toString(),
   email: settings?.contact_email ?? undefined,
@@ -47,11 +52,21 @@ const jsonLd = {
   petsAllowed: false,
   smokingAllowed: false,
   numberOfRooms: 4,
-  amenityFeature: ["Piscine", "Petit-déjeuner inclus", "Wi-Fi gratuit", "Terrasse privative"].map((name) => ({
+  hasMap:
+    settings?.latitude && settings?.longitude ? `https://www.google.com/maps/search/?api=1&query=${settings.latitude},${settings.longitude}` : undefined,
+  knowsLanguage: "fr",
+  amenityFeature: ["Piscine chauffée", "Petit-déjeuner inclus", "Wi-Fi gratuit", "Terrasse privative", "Parking (une place par chambre)"].map((name) => ({
     "@type": "LocationFeatureSpecification",
     name,
     value: true,
   })),
+  sameAs: settings?.instagram_url ? [settings.instagram_url] : undefined,
+  potentialAction: {
+    "@type": "ReserveAction",
+    target: new URL("/#reserver", Astro.site).toString(),
+    name: "Réserver en direct",
+  },
+  ...lodgeLd,
 };
 
 const nav = [

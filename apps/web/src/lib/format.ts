@@ -30,3 +30,6 @@ export const frScore = (n: number) => n.toLocaleString("fr-FR", { minimumFractio
 
 /** Retire les balises HTML (pour les données structurées) */
 export const stripTags = (html: string | null | undefined) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+/** Identifiant schema.org du lodge (données structurées) : les chambres et la FAQ y renvoient */
+export const LODGE_ID = "https://ohanalodge.com/#lodge";

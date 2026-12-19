@@ -3,6 +3,7 @@ import Base from "@/layouts/Base.astro";
 import { directus, readItems, assetUrl, srcset, published, fileAlts } from "@/lib/directus";
 import { eur } from "@/lib/pricing";
 import { editable } from "@/lib/visual-editing";
+import { LODGE_ID, stripTags } from "@/lib/format";
 
 const ve = Astro.locals.visualEditing;
 const [room] = await directus.request(
@@ -23,10 +24,38 @@ const min = Math.min(...seasons.map((s) => s.price_double ?? Infinity));
 const price = room.price_from ?? (Number.isFinite(min) ? min : null);
 const gallery = (room.gallery ?? []).map((g) => g.directus_files_id);
 const alts = await fileAlts([room.cover, ...gallery]);
+// Données structurées de la chambre (rattachée au lodge) : capacité, literie, prix à partir de
+const url = new URL(`/chambres/${room.slug}`, Astro.site).toString();
+const roomLd = {
+  "@context": "https://schema.org",
+  "@type": "HotelRoom",
+  "@id": `${url}#chambre`,
+  name: room.name,
+  url,
+  description: stripTags(room.description) || room.summary || undefined,
+  image: room.cover ? assetUrl(room.cover, { width: 1200 }) : undefined,
+  containedInPlace: { "@id": LODGE_ID },
+  occupancy: room.capacity ? { "@type": "QuantitativeValue", maxValue: room.capacity, unitText: "personnes" } : undefined,
+  bed: room.bed ? { "@type": "BedDetails", typeOfBed: room.bed } : undefined,
+  amenityFeature: ["Petit-déjeuner inclus", "Salle d'eau privative", "Terrasse privative", "Wi-Fi gratuit", "Télévision"].map((name) => ({
+    "@type": "LocationFeatureSpecification",
+    name,
+    value: true,
+  })),
+  offers:
+    price != null
+      ? {
+          "@type": "Offer",
+          url: new URL("/#reserver", Astro.site).toString(),
+          priceSpecification: { "@type": "UnitPriceSpecification", price, priceCurrency: "EUR", unitText: "nuit", description: "À partir de, pour 2 personnes, petit-déjeuner inclus" },
+        }
+      : undefined,
+};
 const facts = [room.capacity && `Jusqu'à ${room.capacity} personnes`, room.bed && `Lit ${room.bed}`, room.features, "Petit-déjeuner inclus"].filter(Boolean);
 ---
 
 <Base title={room.name} description={room.summary} image={room.cover}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(roomLd)} />
   <article class="mx-auto max-w-[1240px] px-4 py-8 md:px-6 md:py-12">
     <a href="/#chambres" class="text-sm text-muted underline underline-offset-4">← Toutes les chambres</a>
     {

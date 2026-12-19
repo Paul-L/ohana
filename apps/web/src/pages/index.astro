@@ -8,7 +8,7 @@ import EllohaWidget from "@/components/EllohaWidget.astro";
 import { directus, readItems, readSingleton, assetUrl, srcset, published, fileAlts, type Home, type HomeFile, type InstagramPost } from "@/lib/directus";
 import { editable } from "@/lib/visual-editing";
 import { formatPeriods, seasonConditions, eur } from "@/lib/pricing";
-import { telHref, lines, scoreValue, stripTags, frScore } from "@/lib/format";
+import { telHref, lines, scoreValue, stripTags, frScore, LODGE_ID } from "@/lib/format";
 import { googlePlaceRating } from "@/lib/google-places";
 import PhotoViewer from "@/components/PhotoViewer.astro";
 import { HERO_OVERLAY, cssGradient, cssCornerGradient } from "@/lib/hero-overlay";
@@ -111,10 +111,27 @@ const mapSrc =
     : null;
 const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lat && lon ? `${lat},${lon}` : lines(settings?.address).join(", "))}`;
 
+// Données structurées du lodge, complétées sur l'accueil (GEO : les moteurs IA s'appuient sur ces faits et sur les
+// profils liés pour identifier l'établissement) : profils officiels, fourchette de prix, chambres proposées
+const doublePrices = seasons.map((s) => s.price_double).filter((p): p is number => p != null);
+const lodgeLd = {
+  sameAs: [settings?.instagram_url, ...ratings.map((r) => r.url)].filter((u): u is string => !!u),
+  priceRange: doublePrices.length
+    ? `${eur(Math.min(...doublePrices))} – ${eur(Math.max(...doublePrices))} la nuit pour 2, petit-déjeuner inclus`
+    : undefined,
+  containsPlace: rooms.map((room) => ({
+    "@type": "HotelRoom",
+    "@id": new URL(`/chambres/${room.slug}#chambre`, Astro.site).toString(),
+    name: room.name,
+    url: new URL(`/chambres/${room.slug}`, Astro.site).toString(),
+  })),
+};
+
 const faqLd = faq.length
   ? {
       "@context": "https://schema.org",
       "@type": "FAQPage",
+      about: { "@id": LODGE_ID },
       mainEntity: faq.map((q) => ({ "@type": "Question", name: q.question, acceptedAnswer: { "@type": "Answer", text: stripTags(q.answer) } })),
     }
   : null;
@@ -128,7 +145,7 @@ const tierStyles = ["bg-white text-ink", "bg-clay text-white", "bg-night text-wh
 const h2 = "title-xl";
 ---
 
-<Base description={lodge?.seo_description} inlineBooking>
+<Base description={lodge?.seo_description} inlineBooking lodgeLd={lodgeLd}>
   {faqLd && <script slot="head" type="application/ld+json" set:html={JSON.stringify(faqLd)} />}
 
   <!-- HERO -->
