@@ -364,10 +364,10 @@ const h2 = "title-xl";
     <div class="mx-auto grid max-w-[1240px] items-stretch gap-10 px-4 md:grid-cols-2 md:gap-16 md:px-6">
       {
         bookingImages.length > 0 && (
-          // Ordinateur : photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte ; mobile : l'une sous
-          // l'autre sous les étapes, carrées (recadrées en 1:1 par Directus)
+          // Ordinateur : photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte ; mobile : en haut de la
+          // section, l'une sous l'autre, carrées (recadrées en 1:1 par Directus)
           <div
-            class="reveal order-last grid grid-cols-1 gap-3 md:order-none md:min-h-[420px] md:auto-rows-fr md:gap-4"
+            class="reveal grid grid-cols-1 gap-3 md:min-h-[420px] md:auto-rows-fr md:gap-4"
             {...edit(["booking_image", "booking_image_2"], "drawer")}
           >
             {bookingImages.map((id) => {
