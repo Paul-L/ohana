@@ -361,25 +361,29 @@ const h2 = "title-xl";
     <div class="mx-auto grid max-w-[1240px] items-stretch gap-10 px-4 md:grid-cols-2 md:gap-16 md:px-6">
       {
         bookingImages.length > 0 && (
-          // Ordinateur : photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte ; mobile : côte à côte sous
-          // les étapes (recadrées en 4/3 par Directus)
+          // Ordinateur : photos l'une au-dessus de l'autre, à la hauteur de la colonne de texte ; mobile : l'une sous
+          // l'autre sous les étapes, carrées (recadrées en 1:1 par Directus)
           <div
-            class="reveal order-last grid grid-cols-2 gap-3 md:order-none md:min-h-[420px] md:grid-cols-1 md:auto-rows-fr md:gap-4"
+            class="reveal order-last grid grid-cols-1 gap-3 md:order-none md:min-h-[420px] md:auto-rows-fr md:gap-4"
             {...edit(["booking_image", "booking_image_2"], "drawer")}
           >
-            {bookingImages.map((id) => (
-              <div class:list={["relative aspect-[4/3] overflow-hidden rounded-xl md:aspect-auto md:rounded-2xl", bookingImages.length === 1 && "col-span-2"]}>
-                <img
-                  src={assetUrl(id, { width: 800, height: bookingImages.length > 1 ? 600 : 1000 })}
-                  srcset={srcset(id, [400, 800, 1200], bookingImages.length > 1 ? 4 / 3 : 4 / 5)}
-                  sizes={`(min-width: 1240px) 590px, (min-width: 768px) 50vw, ${bookingImages.length > 1 ? "50vw" : "100vw"}`}
-                  alt={alt(id)}
-                  loading="lazy"
-                  decoding="async"
-                  class="absolute inset-0 size-full object-cover"
-                />
-              </div>
-            ))}
+            {bookingImages.map((id) => {
+              const desktopRatio = bookingImages.length > 1 ? 4 / 3 : 4 / 5;
+              return (
+                <picture class="relative block aspect-square overflow-hidden rounded-xl md:aspect-auto md:rounded-2xl">
+                  <source media="(min-width: 768px)" srcset={srcset(id, [600, 900, 1200], desktopRatio)} sizes="(min-width: 1240px) 590px, 50vw" />
+                  <img
+                    src={assetUrl(id, { width: 800, height: 800 })}
+                    srcset={srcset(id, [400, 800, 1200], 1)}
+                    sizes="100vw"
+                    alt={alt(id)}
+                    loading="lazy"
+                    decoding="async"
+                    class="absolute inset-0 size-full object-cover"
+                  />
+                </picture>
+              );
+            })}
           </div>
         )
       }
@@ -428,8 +432,8 @@ const h2 = "title-xl";
               <h3 class="mb-3.5 text-[13px] font-semibold tracking-[0.14em] text-body uppercase" {...edit("good_to_know_title")}>{home.good_to_know_title}</h3>
               <ul class="flex flex-wrap gap-2" {...edit("good_to_know", "drawer")}>
                 {home.good_to_know.map((g) => (
-                  <li class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[15px]">
-                    <Icon name={g.icon} size={18} stroke={1.6} />
+                  <li class="inline-flex items-center gap-2.5 rounded-xl bg-white px-4 py-2.5 text-[15px] leading-snug">
+                    <Icon name={g.icon} size={18} stroke={1.6} class="shrink-0" />
                     {g.text}
                   </li>
                 ))}
