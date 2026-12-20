@@ -348,10 +348,13 @@ const h2 = "title-xl";
           })}
         </div>
 
-        <p class="mt-3 flex flex-wrap gap-x-7 gap-y-1 text-[13px] text-body md:mt-5 md:text-sm" {...edit("rates_notes", "drawer")}>
-          {(home?.rates_notes ?? []).map((n) => <span>{n.text}</span>)}
-          {touristTax != null && <span>Taxe de séjour en sus : {eur(touristTax)} / nuit / pers.</span>}
-        </p>
+        {/* Précisions (accueil) et taxe de séjour (réglages) : deux blocs, chacun modifiable dans l'éditeur visuel */}
+        <div class="mt-3 flex flex-wrap gap-x-7 gap-y-1 text-[13px] text-body md:mt-5 md:text-sm">
+          <p class="flex flex-wrap gap-x-7 gap-y-1" {...edit("rates_notes", "drawer")}>
+            {(home?.rates_notes ?? []).map((n) => <span>{n.text}</span>)}
+          </p>
+          {touristTax != null && <p {...settingsEdit("tourist_tax")}>Taxe de séjour en sus : {eur(touristTax)} / nuit / pers.</p>}
+        </div>
       </section>
     )
   }
