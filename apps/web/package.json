@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@astrojs/node": "11.1.13",
-    "@astrojs/sitemap": "3.7.5",
     "@directus/sdk": "27.1.0",
     "@directus/visual-editing": "2.1.0",
     "astro": "7.4.12",

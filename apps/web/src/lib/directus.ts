@@ -7,6 +7,7 @@ export type Status = "draft" | "published" | "archived";
 export interface Settings {
   id: number;
   site_name: string;
+  seo_title: string | null;
   tagline: string | null;
   seo_description: string | null;
   contact_email: string | null;
@@ -121,6 +122,7 @@ export interface Page {
   status: Status;
   slug: string;
   title: string;
+  seo_title: string | null;
   seo_description: string | null;
   intro: string | null;
   content: string | null;
@@ -133,8 +135,10 @@ export interface Room {
   sort: number | null;
   slug: string;
   name: string;
+  seo_title: string | null;
   numbers: string | null; // ex. « Chambres 2 et 4 »
   summary: string | null;
+  seo_description: string | null;
   description: string | null;
   capacity: number | null;
   price_from: number | null;

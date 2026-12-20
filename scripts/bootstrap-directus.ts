@@ -631,13 +631,13 @@ async function backOffice() {
   ]);
 
   await arrange("settings", [
-    ["", [["site_name", "Nom du lodge"], ["tagline", "Grand titre de l'accueil"], ["hero_image", "Photo d'accueil"], ["seo_description", "Description (Google et IA)"]]],
+    ["", [["site_name", "Nom du lodge"], ["tagline", "Grand titre de l'accueil"], ["hero_image", "Photo d'accueil"], ["seo_title", "Titre pour Google (accueil)"], ["seo_description", "Description (Google et IA)"]]],
     ["Coordonnées", [["address", "Adresse"], ["phone", "Téléphone"], ["contact_email", "E-mail affiché"], ["instagram_url", "Instagram"], ["latitude", "Latitude"], ["longitude", "Longitude"]]],
     ["Séjour", [["checkin_from", "Accueil à partir de"], ["checkin_to", "Accueil jusqu'à"], ["checkout_until", "Départ au plus tard"], ["tourist_tax", "Taxe de séjour (€/nuit/pers.)"], ["deposit_percent", "Acompte (%)"]]],
   ]);
 
   await arrange("rooms", [
-    ["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["numbers", "Numéros des chambres"], ["name", "Nom"], ["slug", "Adresse de la page"], ["summary", "Résumé"], ["description", "Description"], ["capacity", "Personnes max."], ["price_from", "Prix à partir de (€/nuit)"], ["bed", "Literie"], ["features", "Atout"], ["cover", "Photo principale"], ["gallery", "Autres photos"]]],
+    ["", [["home_link", "Section de l'accueil"], ["status", "Statut"], ["numbers", "Numéros des chambres"], ["name", "Nom"], ["seo_title", "Titre pour Google"], ["slug", "Adresse de la page"], ["summary", "Résumé"], ["seo_description", "Description pour Google et les IA"], ["description", "Description"], ["capacity", "Personnes max."], ["price_from", "Prix à partir de (€/nuit)"], ["bed", "Literie"], ["features", "Atout"], ["cover", "Photo principale"], ["gallery", "Autres photos"]]],
   ]);
 
   await arrange("seasons", [
@@ -653,7 +653,7 @@ async function backOffice() {
   ]);
 
   await arrange("pages", [
-    ["", [["status", "Statut"], ["title", "Titre"], ["slug", "Adresse de la page"], ["intro", "Chapeau"], ["content", "Contenu"], ["cover", "Image"], ["seo_description", "Description (Google et IA)"]]],
+    ["", [["status", "Statut"], ["title", "Titre"], ["slug", "Adresse de la page"], ["intro", "Chapeau"], ["content", "Contenu"], ["cover", "Image"], ["seo_title", "Titre pour Google"], ["seo_description", "Description (Google et IA)"]]],
   ]);
 }
 

@@ -2,7 +2,23 @@ import { defineMiddleware } from "astro:middleware";
 import { directus, readSingleton } from "@/lib/directus";
 import { isVisualEditing } from "@/lib/visual-editing";
 
+/**
+ * Adresses créées par le piratage de l'ancien site (spam japonais encore indexé par Google), ex. « /?items/6563….sthml ».
+ * Sans cette règle elles affichent l'accueil (code 200) et Google les garde. 410 = supprimée définitivement :
+ * Google les retire de son index plus vite qu'avec une 404.
+ */
+function isHackedUrl(url: URL) {
+  return [...url.searchParams.keys()].some((k) => k.includes("/")) || /\.sthml$/i.test(url.pathname);
+}
+
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  if (isHackedUrl(ctx.url)) {
+    return new Response("Cette page n'existe pas (ou plus).", {
+      status: 410,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=86400" },
+    });
+  }
+
   ctx.locals.visualEditing = isVisualEditing(ctx.url, ctx.cookies);
 
   // Les actions, assets et routes API n'ont pas besoin des réglages globaux

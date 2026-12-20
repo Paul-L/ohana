@@ -14,7 +14,7 @@ if (!page) return Astro.rewrite("/404");
 const coverAlt = (await fileAlts([page.cover])).get(page.cover ?? "") ?? "";
 ---
 
-<Base title={page.title} description={page.seo_description} image={page.cover}>
+<Base title={page.title} seoTitle={page.seo_title} description={page.seo_description} image={page.cover}>
   <article class="mx-auto max-w-3xl px-4 py-12 md:py-20">
     <h1 class="title-xl" {...editable(ve, "pages", page.id, "title")}>{page.title}</h1>
     {page.intro && <p class="mt-4 text-lg text-body" {...editable(ve, "pages", page.id, "intro")}>{page.intro}</p>}

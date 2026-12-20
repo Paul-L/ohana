@@ -24,6 +24,38 @@ export const additions: Addition[] = [
     label: "Année",
     meta: { interface: "input", width: "half", note: "Année des tarifs, affichée au-dessus du nom de la saison (ex. 2027) ; vide = pas d'année" },
   },
+  {
+    collection: "settings",
+    after: "site_name",
+    field: "seo_title",
+    type: "string",
+    label: "Titre pour Google (accueil)",
+    meta: { interface: "input", width: "full", note: "Titre de la page d'accueil dans Google (60 caractères environ), ex. « Ohana Lodge · Chambres d'hôtes à Moliets-et-Maâ (Landes) ». Vide = nom du lodge." },
+  },
+  {
+    collection: "pages",
+    after: "title",
+    field: "seo_title",
+    type: "string",
+    label: "Titre pour Google",
+    meta: { interface: "input", width: "full", note: "Titre affiché par Google (60 caractères environ) : lieu, type d'hébergement, nom du lodge. Vide = titre de la page." },
+  },
+  {
+    collection: "rooms",
+    after: "name",
+    field: "seo_title",
+    type: "string",
+    label: "Titre pour Google",
+    meta: { interface: "input", width: "full", note: "Titre affiché par Google (60 caractères environ) : lieu, type d'hébergement, nom du lodge. Vide = titre de la page." },
+  },
+  {
+    collection: "rooms",
+    after: "summary",
+    field: "seo_description",
+    type: "text",
+    label: "Description pour Google et les IA",
+    meta: { interface: "input-multiline", width: "full", note: "150 caractères environ, différente pour chaque chambre. Vide = le résumé." },
+  },
 ];
 
 /** Refuse les tables système de Directus et les noms invalides. */

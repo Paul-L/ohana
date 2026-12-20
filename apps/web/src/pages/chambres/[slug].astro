@@ -54,7 +54,7 @@ const roomLd = {
 const facts = [room.capacity && `Jusqu'à ${room.capacity} personnes`, room.bed && `Lit ${room.bed}`, room.features, "Petit-déjeuner inclus"].filter(Boolean);
 ---
 
-<Base title={room.name} description={room.summary} image={room.cover}>
+<Base title={room.name} seoTitle={room.seo_title} description={room.seo_description || room.summary} image={room.cover}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(roomLd)} />
   <article class="mx-auto max-w-[1240px] px-4 py-8 md:px-6 md:py-12">
     <a href="/#chambres" class="text-sm text-muted underline underline-offset-4">← Toutes les chambres</a>

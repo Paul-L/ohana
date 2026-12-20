@@ -1,11 +1,10 @@
 // @ts-check
 import { defineConfig, envField, fontProviders } from "astro/config";
 import node from "@astrojs/node";
-import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  // Domaine de production (sert au sitemap et aux URL canoniques)
+  // Domaine de production (sert au sitemap, pages/sitemap.xml.ts, et aux URL canoniques)
   site: "https://ohanalodge.com",
 
   // Rendu serveur : le contenu Directus est à jour dès l'enregistrement,
@@ -33,11 +32,13 @@ export default defineConfig({
       "/partenaires.html": "/",
       "/en": "/",
       "/en/[...path]": "/",
+      // Anciennes adresses du sitemap (@astrojs/sitemap), remplacé par /sitemap.xml
+      "/sitemap-index.xml": "/sitemap.xml",
+      "/sitemap-0.xml": "/sitemap.xml",
     }).map(([from, destination]) => [from, { status: 301, destination }]),
   ),
 
   i18n: { defaultLocale: "fr", locales: ["fr"] },
-  integrations: [sitemap()],
 
   // Polices auto-hébergées (téléchargées au build) : pas d'appel à Google Fonts côté visiteur
   fonts: [

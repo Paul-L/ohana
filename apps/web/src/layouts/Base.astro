@@ -18,15 +18,26 @@ interface Props {
   inlineBooking?: boolean;
   /** Compléments aux données structurées du lodge (accueil : profils, prix, chambres) */
   lodgeLd?: Record<string, unknown>;
+  /** Titre pour Google saisi dans Directus (champ « Titre pour Google »), utilisé tel quel à la place de « titre · nom » */
+  seoTitle?: string | null;
 }
 
 const { settings, visualEditing } = Astro.locals;
 const siteName = settings?.site_name ?? "Ohana Lodge";
-const { title, description = settings?.seo_description, image = settings?.hero_image, inlineBooking = false, lodgeLd } = Astro.props;
-const fullTitle = title ? `${title} · ${siteName}` : siteName;
+const { title, seoTitle, image = settings?.hero_image, inlineBooking = false, lodgeLd } = Astro.props;
+// Titre : « Titre pour Google » s'il est rempli, sinon « titre de la page · nom du lodge » (accueil : réglage du site)
+const fullTitle = seoTitle?.trim() || (title ? `${title.trim().replace(/\.$/, "")} · ${siteName}` : settings?.seo_title?.trim() || siteName);
+// Description : une ligne de 160 caractères au plus (Google coupe au-delà), coupée entre deux mots
+const description = metaDescription(Astro.props.description || settings?.seo_description);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = assetUrl(image, { width: 1200, height: 630, format: "webp" });
 const phone = settings?.phone;
+function metaDescription(text: string | null | undefined, max = 160) {
+  const line = text?.replace(/\s+/g, " ").trim();
+  if (!line || line.length <= max) return line || undefined;
+  const cut = line.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:.–-]+$/, "")}…`;
+}
 const hhmm = (t: string | null | undefined) => t?.slice(0, 5);
 
 // Données structurées : aident Google ET les moteurs IA (GEO) à comprendre l'activité. « @id » : les autres données
