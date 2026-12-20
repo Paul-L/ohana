@@ -469,7 +469,7 @@ async function schema() {
   ]) await ensureField("home", field);
 
   // « Réserver en direct » : deux photos côte à côte
-  await ensureField("home", f.image("booking_image_2", "2e photo de la section « Réserver en direct », à droite de la 1re"));
+  await ensureField("home", f.image("booking_image_2", "2e photo de la section « Réserver en direct », sous la 1re"));
   await fileRelation("home", "booking_image_2");
 
   // Liens entre les écrans qui se complètent (ex. Page d'accueil › Chambres ↔ Chambres)
@@ -598,7 +598,8 @@ async function backOffice() {
   const multiline = "Un retour à la ligne = un retour à la ligne sur le site";
   await notes("home", {
     lodge_images: "Section « Le lodge » : 5 photos, la 1re en grand à gauche",
-    booking_image: "1re photo de la section « Réserver en direct »",
+    booking_image: "1re photo de la section « Réserver en direct », au format carré (1:1)",
+    booking_image_2: "2e photo de la section « Réserver en direct », sous la 1re, au format carré (1:1)",
     gallery: "Section « Le lieu en images » : 9 photos (ou 5), la 1re en grand (remplacées par les photos Instagram dès qu'il y en a au moins 5)",
     rooms_eyebrow: "Petite ligne au-dessus du titre",
     rooms_title: multiline,
