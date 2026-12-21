@@ -11,7 +11,16 @@ function isHackedUrl(url: URL) {
   return [...url.searchParams.keys()].some((k) => k.includes("/")) || /\.sthml$/i.test(url.pathname);
 }
 
+/** Autres domaines du lodge (déclarés dans Coolify sur le service web) : redirigés en 301 vers le domaine principal. */
+const ALIAS_HOSTS = new Set(["www.ohanalodge.com", "ohana-lodge.com", "www.ohana-lodge.com"]);
+
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  const host = (ctx.request.headers.get("x-forwarded-host") ?? ctx.request.headers.get("host") ?? "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  if (ALIAS_HOSTS.has(host)) {
+    const target = new URL(ctx.url.pathname + ctx.url.search, "https://ohanalodge.com");
+    return new Response(null, { status: 301, headers: { Location: target.toString(), "Cache-Control": "public, max-age=86400" } });
+  }
+
   if (isHackedUrl(ctx.url)) {
     return new Response("Cette page n'existe pas (ou plus).", {
       status: 410,
